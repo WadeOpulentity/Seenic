@@ -1,0 +1,12 @@
+node_modules
+.next
+out
+dist
+.env
+.env.local
+.env*.local
+*.tsbuildinfo
+*.xcconfig
+Secrets.xcconfig
+*.DS_Store
+*.xcuserstate

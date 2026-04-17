@@ -1,0 +1,132 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #f5f2ec;
+  --bg-warm: #ede8df;
+  --text: #1c2b3a;
+  --text-soft: #3d5167;
+  --text-muted: #7a8a9a;
+  --sky: #b0c8dd;
+  --sky-deep: #6a9bc0;
+  --sage: #89ab95;
+  --sage-deep: #5d8a6b;
+  --golden: #c9965a;
+  --golden-warm: #b87a4a;
+  --lavender: #b5a5cc;
+  --mist: #d8e2e8;
+  --cream: #f0ead8;
+  --peach: #deb896;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-warm: var(--bg-warm);
+  --color-text: var(--text);
+  --color-text-soft: var(--text-soft);
+  --color-text-muted: var(--text-muted);
+  --color-sky: var(--sky);
+  --color-sky-deep: var(--sky-deep);
+  --color-sage: var(--sage);
+  --color-sage-deep: var(--sage-deep);
+  --color-golden: var(--golden);
+  --color-golden-warm: var(--golden-warm);
+  --color-lavender: var(--lavender);
+  --color-mist: var(--mist);
+  --color-cream: var(--cream);
+  --color-peach: var(--peach);
+  --font-display: var(--font-cormorant);
+  --font-body: var(--font-outfit);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* ---- Base ---- */
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+::selection {
+  background: rgba(106, 155, 192, 0.25);
+}
+
+/* ---- Glass ---- */
+.glass {
+  background: rgba(255, 253, 248, 0.55);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow: 0 8px 32px rgba(28, 43, 58, 0.08);
+}
+
+.glass-strong {
+  background: rgba(255, 253, 248, 0.75);
+  backdrop-filter: blur(32px);
+  -webkit-backdrop-filter: blur(32px);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow:
+    0 8px 32px rgba(28, 43, 58, 0.06),
+    0 1px 0 rgba(255, 255, 255, 0.5) inset;
+}
+
+/* ---- Photo Cards ---- */
+.photo-card {
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow:
+    0 20px 60px rgba(28, 43, 58, 0.12),
+    0 4px 12px rgba(28, 43, 58, 0.06);
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.photo-card:hover {
+  transform: translateY(-4px);
+  box-shadow:
+    0 28px 70px rgba(28, 43, 58, 0.16),
+    0 6px 16px rgba(28, 43, 58, 0.08);
+}
+
+/* (Phone mockup is now pure Tailwind in page.tsx) */
+
+/* ---- Feed Scroll ---- */
+.feed-scroll {
+  display: flex;
+  gap: 1.25rem;
+  animation: feed-scroll 45s linear infinite;
+}
+
+.feed-scroll:hover {
+  animation-play-state: paused;
+}
+
+@keyframes feed-scroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+/* ---- Section Break ---- */
+.section-break {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(28, 43, 58, 0.06) 20%,
+    rgba(28, 43, 58, 0.06) 80%,
+    transparent
+  );
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+/* ---- Scrollbar ---- */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--mist); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--sky); }

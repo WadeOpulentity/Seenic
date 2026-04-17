@@ -1,0 +1,30 @@
+import SwiftUI
+
+struct FeedView: View {
+    let posts: [Post]
+    var onLoadMore: (() async -> Void)? = nil
+
+    var body: some View {
+        ScrollView(.vertical) {
+            LazyVStack(spacing: 0) {
+                ForEach(posts) { post in
+                    CardView(post: post)
+                        .containerRelativeFrame([.horizontal, .vertical])
+                        .onAppear {
+                            if post.id == posts.last?.id {
+                                Task { await onLoadMore?() }
+                            }
+                        }
+                }
+            }
+            .scrollTargetLayout()
+        }
+        .scrollTargetBehavior(.paging)
+        .scrollIndicators(.hidden)
+        .ignoresSafeArea()
+        .background(.black)
+        .refreshable {
+            // Pull-to-refresh handled by parent
+        }
+    }
+}
