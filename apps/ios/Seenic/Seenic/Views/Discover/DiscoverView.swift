@@ -2,42 +2,64 @@ import SwiftUI
 
 struct DiscoverView: View {
     @State private var searchText = ""
-    @State private var trendingPlaces: [Place] = []
     @State private var searchResults: [Post] = []
-    @State private var userSearchResults: [User] = []
-    @State private var suggestedUsers: [User] = []
     @State private var isSearching = false
     @State private var isLoaded = false
+
+    @State private var todaysChallenge: Challenge? = nil
+    @State private var nearbyPosts: [Post] = []
+    @State private var forYouPosts: [Post] = []
+    @State private var communityRoutes: [SavedRoute] = []
+    @State private var suggestedUsers: [User] = []
+    @State private var selectedPost: Post? = nil
+
     @Environment(\.services) private var services
-    @Environment(\.appState) private var appState
+    @Environment(\.locationManager) private var locationManager
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 24) {
+                    HStack {
+                        Text("Discover")
+                            .font(SeenicFont.display(34, weight: .medium))
+                            .italic()
+                            .foregroundStyle(SeenicColor.text)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.top, 8)
+
                     if searchText.isEmpty {
                         idleContent
                     } else {
                         searchResultsContent
                     }
                 }
-                .padding(.bottom, 16)
+                .padding(.vertical, 8)
+                .padding(.bottom, 32)
             }
             .scrollIndicators(.hidden)
             .background(SeenicColor.bg)
-            .navigationBarTitleDisplayMode(.large)
-            .searchable(text: $searchText, prompt: "Search places, people...")
+            .navigationTitle("")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(SeenicColor.bg, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .searchable(text: $searchText, prompt: "Search scenics, places...")
             .onChange(of: searchText) { _, newValue in
                 performSearch(query: newValue)
             }
             .refreshable {
-                await loadContent()
+                await loadContent(force: true)
             }
             .task {
                 if !isLoaded {
-                    await loadContent()
+                    await loadContent(force: false)
                     isLoaded = true
                 }
+            }
+            .sheet(item: $selectedPost) { post in
+                CardDetailView(post: post)
             }
         }
     }
@@ -45,219 +67,306 @@ struct DiscoverView: View {
     // MARK: - Idle Content
 
     private var idleContent: some View {
-        VStack(alignment: .leading, spacing: 32) {
-            // People to follow
+        VStack(alignment: .leading, spacing: 28) {
+            if let challenge = todaysChallenge {
+                challengeBanner(challenge)
+                    .padding(.horizontal, 16)
+            }
+
+            if !nearbyPosts.isEmpty {
+                sectionHeader("Near You", subtitle: "Scenics close by")
+                nearbyGrid
+            }
+
+            if !forYouPosts.isEmpty {
+                sectionHeader("For You", subtitle: "Trending this week")
+                forYouRail
+            }
+
+            sectionHeader("Browse", subtitle: "Pick a category")
+            CategoryGridView()
+                .padding(.horizontal, 16)
+
+            if !communityRoutes.isEmpty {
+                sectionHeader("Community Routes", subtitle: "Save-a-copy road trips")
+                communityRoutesRail
+            }
+
             if !suggestedUsers.isEmpty {
-                VStack(alignment: .leading, spacing: 14) {
-                    Text("People")
-                        .font(SeenicFont.display(28, weight: .medium))
-                        .italic()
-                        .foregroundStyle(SeenicColor.text)
-                        .padding(.horizontal, 20)
-
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 12) {
-                            ForEach(suggestedUsers) { user in
-                                userCard(user)
-                            }
-                        }
-                        .padding(.horizontal, 20)
-                    }
-                }
-                .padding(.top, 8)
-            }
-
-            // Trending places
-            if !trendingPlaces.isEmpty {
-                VStack(alignment: .leading, spacing: 14) {
-                    Text("Trending")
-                        .font(SeenicFont.display(28, weight: .medium))
-                        .italic()
-                        .foregroundStyle(SeenicColor.text)
-                        .padding(.horizontal, 20)
-
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 14) {
-                            ForEach(trendingPlaces) { place in
-                                trendingCard(place)
-                            }
-                        }
-                        .padding(.horizontal, 20)
-                    }
-                }
-            }
-
-            // Browse categories
-            VStack(alignment: .leading, spacing: 14) {
-                Text("Browse")
-                    .font(SeenicFont.display(28, weight: .medium))
-                    .italic()
-                    .foregroundStyle(SeenicColor.text)
-                    .padding(.horizontal, 20)
-
-                CategoryGridView()
-                    .padding(.horizontal, 20)
+                sectionHeader("People to Follow", subtitle: "Based on what you like")
+                peopleRail
             }
         }
     }
 
-    // MARK: - Search Results
+    // MARK: - Section header
+
+    private func sectionHeader(_ title: String, subtitle: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title)
+                .font(SeenicFont.display(22, weight: .medium))
+                .italic()
+                .foregroundStyle(SeenicColor.text)
+            Text(subtitle)
+                .font(SeenicFont.body(12))
+                .foregroundStyle(SeenicColor.textMuted)
+        }
+        .padding(.horizontal, 20)
+    }
+
+    // MARK: - Challenge banner
+
+    private func challengeBanner(_ challenge: Challenge) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: challenge.icon ?? "sparkles")
+                .font(.system(size: 28))
+                .foregroundStyle(.white)
+                .frame(width: 54, height: 54)
+                .background(
+                    RoundedRectangle(cornerRadius: 14)
+                        .fill(SeenicColor.goldenGradient)
+                )
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text("#\(challenge.name.replacingOccurrences(of: " ", with: ""))")
+                    .font(SeenicFont.body(11, weight: .bold))
+                    .foregroundStyle(SeenicColor.golden)
+                    .tracking(1)
+                Text(challenge.name)
+                    .font(SeenicFont.body(16, weight: .semibold))
+                    .foregroundStyle(SeenicColor.text)
+                if let desc = challenge.description {
+                    Text(desc)
+                        .font(SeenicFont.body(12))
+                        .foregroundStyle(SeenicColor.textMuted)
+                        .lineLimit(2)
+                }
+            }
+
+            Spacer()
+        }
+        .padding(14)
+        .background(
+            RoundedRectangle(cornerRadius: SeenicRadius.md)
+                .fill(SeenicColor.bgWarm)
+        )
+    }
+
+    // MARK: - Near You
+
+    private var nearbyGrid: some View {
+        let columns = [
+            GridItem(.flexible(), spacing: 8),
+            GridItem(.flexible(), spacing: 8),
+        ]
+        return LazyVGrid(columns: columns, spacing: 10) {
+            ForEach(nearbyPosts.prefix(6)) { post in
+                postCard(post, height: 160)
+            }
+        }
+        .padding(.horizontal, 16)
+    }
+
+    // MARK: - For You rail
+
+    private var forYouRail: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 12) {
+                ForEach(forYouPosts) { post in
+                    Button { selectedPost = post } label: {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Rectangle()
+                                .fill(SeenicColor.mist)
+                                .frame(width: 200, height: 240)
+                                .overlay {
+                                    AsyncImage(url: post.imageURL) { phase in
+                                        switch phase {
+                                        case .success(let image):
+                                            image.resizable().aspectRatio(contentMode: .fill)
+                                        case .failure, .empty:
+                                            SeenicColor.mist
+                                        @unknown default:
+                                            SeenicColor.mist
+                                        }
+                                    }
+                                }
+                                .clipped()
+                                .clipShape(RoundedRectangle(cornerRadius: SeenicRadius.md))
+
+                            Text(post.title)
+                                .font(SeenicFont.body(13, weight: .semibold))
+                                .foregroundStyle(SeenicColor.text)
+                                .lineLimit(1)
+                            HStack(spacing: 3) {
+                                Image(systemName: "mappin").font(.system(size: 9))
+                                Text(post.location)
+                                    .font(SeenicFont.body(11))
+                                    .lineLimit(1)
+                            }
+                            .foregroundStyle(SeenicColor.textMuted)
+                        }
+                        .frame(width: 200)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 16)
+        }
+    }
+
+    // MARK: - Community routes rail
+
+    private var communityRoutesRail: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 12) {
+                ForEach(communityRoutes) { route in
+                    NavigationLink {
+                        SavedRouteDetailView(routeId: route.id)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 6) {
+                            RoundedRectangle(cornerRadius: SeenicRadius.md)
+                                .fill(SeenicColor.sageDeep.opacity(0.25))
+                                .frame(width: 220, height: 120)
+                                .overlay(
+                                    VStack(spacing: 6) {
+                                        Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
+                                            .font(.system(size: 24))
+                                            .foregroundStyle(SeenicColor.sageDeep)
+                                        Text("\(route.scenicCount) scenics")
+                                            .font(SeenicFont.body(11, weight: .semibold))
+                                            .foregroundStyle(SeenicColor.textSoft)
+                                    }
+                                )
+
+                            Text(route.name)
+                                .font(SeenicFont.body(13, weight: .semibold))
+                                .foregroundStyle(SeenicColor.text)
+                                .lineLimit(1)
+                            if let destName = route.destinationName {
+                                Text(destName)
+                                    .font(SeenicFont.body(11))
+                                    .foregroundStyle(SeenicColor.textMuted)
+                                    .lineLimit(1)
+                            }
+                        }
+                        .frame(width: 220)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 16)
+        }
+    }
+
+    // MARK: - People rail
+
+    private var peopleRail: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 12) {
+                ForEach(suggestedUsers) { user in
+                    NavigationLink {
+                        ProfileView(userId: user.id)
+                    } label: {
+                        VStack(spacing: 8) {
+                            AvatarView(imageURL: user.avatarURL, fallbackInitial: user.displayName, size: 56)
+                            Text("@\(user.username)")
+                                .font(SeenicFont.body(12, weight: .semibold))
+                                .foregroundStyle(SeenicColor.text)
+                                .lineLimit(1)
+                            Text(user.displayName)
+                                .font(SeenicFont.body(11))
+                                .foregroundStyle(SeenicColor.textMuted)
+                                .lineLimit(1)
+                        }
+                        .frame(width: 92)
+                        .padding(.vertical, 14)
+                        .background(
+                            RoundedRectangle(cornerRadius: SeenicRadius.md)
+                                .fill(SeenicColor.bgWarm)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 16)
+        }
+    }
+
+    // MARK: - Card used in Near You grid
+
+    private func postCard(_ post: Post, height: CGFloat) -> some View {
+        Button {
+            selectedPost = post
+        } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                Rectangle()
+                    .fill(SeenicColor.mist)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: height)
+                    .overlay {
+                        AsyncImage(url: post.imageURL) { phase in
+                            switch phase {
+                            case .success(let image):
+                                image.resizable().aspectRatio(contentMode: .fill)
+                            case .failure, .empty:
+                                SeenicColor.mist
+                            @unknown default:
+                                SeenicColor.mist
+                            }
+                        }
+                    }
+                    .clipped()
+                    .clipShape(RoundedRectangle(cornerRadius: SeenicRadius.md))
+
+                Text(post.title)
+                    .font(SeenicFont.body(13, weight: .semibold))
+                    .foregroundStyle(SeenicColor.text)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 4) {
+                    Image(systemName: "mappin").font(.system(size: 9))
+                    Text(post.location)
+                        .font(SeenicFont.body(11))
+                        .lineLimit(1)
+                }
+                .foregroundStyle(SeenicColor.textMuted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: - Search
 
     private var searchResultsContent: some View {
         VStack(alignment: .leading, spacing: 16) {
             if isSearching {
                 LoadingView()
                     .frame(height: 200)
-            } else {
-                // People results
-                if !userSearchResults.isEmpty {
-                    Text("People")
-                        .font(SeenicFont.body(13, weight: .semibold))
-                        .foregroundStyle(SeenicColor.textMuted)
-                        .tracking(1)
-                        .textCase(.uppercase)
-                        .padding(.horizontal, 20)
-                        .padding(.top, 8)
+            } else if searchResults.isEmpty && !searchText.isEmpty {
+                EmptyStateView(
+                    icon: "magnifyingglass",
+                    title: "No results",
+                    subtitle: "Try a different search term"
+                )
+                .frame(height: 300)
+            } else if !searchResults.isEmpty {
+                Text("Scenics")
+                    .font(SeenicFont.body(13, weight: .semibold))
+                    .foregroundStyle(SeenicColor.textMuted)
+                    .tracking(1)
+                    .textCase(.uppercase)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 8)
 
-                    ForEach(userSearchResults) { user in
-                        userSearchRow(user)
-                    }
-                }
-
-                // Places results
-                if searchResults.isEmpty && userSearchResults.isEmpty && !searchText.isEmpty {
-                    EmptyStateView(
-                        icon: "magnifyingglass",
-                        title: "No results",
-                        subtitle: "Try a different search term"
-                    )
-                    .frame(height: 300)
-                } else if !searchResults.isEmpty {
-                    Text("Places")
-                        .font(SeenicFont.body(13, weight: .semibold))
-                        .foregroundStyle(SeenicColor.textMuted)
-                        .tracking(1)
-                        .textCase(.uppercase)
-                        .padding(.horizontal, 20)
-                        .padding(.top, 8)
-
-                    ForEach(searchResults) { post in
+                ForEach(searchResults) { post in
+                    Button { selectedPost = post } label: {
                         searchResultRow(post)
                     }
+                    .buttonStyle(.plain)
                 }
             }
         }
-    }
-
-    // MARK: - User Card (horizontal scroll)
-
-    private func userCard(_ user: User) -> some View {
-        VStack(spacing: 10) {
-            AvatarView(imageURL: user.avatarURL, fallbackInitial: user.displayName, size: 64)
-
-            Text(user.displayName)
-                .font(SeenicFont.body(13, weight: .semibold))
-                .foregroundStyle(SeenicColor.text)
-                .lineLimit(1)
-
-            Text("@\(user.username)")
-                .font(SeenicFont.body(11))
-                .foregroundStyle(SeenicColor.textMuted)
-                .lineLimit(1)
-
-            Text("\(user.postCount) seenics")
-                .font(SeenicFont.body(10))
-                .foregroundStyle(SeenicColor.textMuted)
-
-            Button {
-                Task { try? await services.users.followUser(id: user.id) }
-            } label: {
-                Text("Follow")
-                    .font(SeenicFont.body(12, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 6)
-                    .background(Capsule().fill(SeenicColor.goldenGradient))
-            }
-        }
-        .frame(width: 120)
-        .padding(.vertical, 16)
-        .background(
-            RoundedRectangle(cornerRadius: SeenicRadius.md)
-                .fill(SeenicColor.bgWarm)
-                .overlay(
-                    RoundedRectangle(cornerRadius: SeenicRadius.md)
-                        .stroke(SeenicColor.mist.opacity(0.5), lineWidth: 1)
-                )
-        )
-    }
-
-    // MARK: - User Search Row
-
-    private func userSearchRow(_ user: User) -> some View {
-        HStack(spacing: 12) {
-            AvatarView(imageURL: user.avatarURL, fallbackInitial: user.displayName, size: 44)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(user.displayName)
-                    .font(SeenicFont.body(15, weight: .semibold))
-                    .foregroundStyle(SeenicColor.text)
-                Text("@\(user.username)")
-                    .font(SeenicFont.body(13))
-                    .foregroundStyle(SeenicColor.textMuted)
-            }
-
-            Spacer()
-
-            Button {
-                Task { try? await services.users.followUser(id: user.id) }
-            } label: {
-                Text("Follow")
-                    .font(SeenicFont.body(13, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 7)
-                    .background(Capsule().fill(SeenicColor.goldenGradient))
-            }
-        }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 6)
-    }
-
-    // MARK: - Components
-
-    private func trendingCard(_ place: Place) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            AsyncImage(url: place.imageURL) { phase in
-                switch phase {
-                case .success(let image):
-                    image
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
-                case .failure, .empty:
-                    SeenicColor.mist
-                @unknown default:
-                    SeenicColor.mist
-                }
-            }
-            .frame(width: 180, height: 220)
-            .clipShape(RoundedRectangle(cornerRadius: SeenicRadius.lg))
-            .photoCardShadow()
-
-            Text(place.name)
-                .font(SeenicFont.body(14, weight: .semibold))
-                .foregroundStyle(SeenicColor.text)
-                .lineLimit(1)
-
-            HStack(spacing: 4) {
-                Image(systemName: "camera.fill")
-                    .font(.system(size: 10))
-                Text("\(place.postCount) posts")
-                    .font(SeenicFont.body(12))
-            }
-            .foregroundStyle(SeenicColor.textMuted)
-        }
-        .frame(width: 180)
     }
 
     private func searchResultRow(_ post: Post) -> some View {
@@ -265,9 +374,7 @@ struct DiscoverView: View {
             AsyncImage(url: post.imageURL) { phase in
                 switch phase {
                 case .success(let image):
-                    image
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
+                    image.resizable().aspectRatio(contentMode: .fill)
                 case .failure, .empty:
                     SeenicColor.mist
                 @unknown default:
@@ -282,10 +389,8 @@ struct DiscoverView: View {
                     .font(SeenicFont.body(15, weight: .semibold))
                     .foregroundStyle(SeenicColor.text)
                 HStack(spacing: 4) {
-                    Image(systemName: "mappin")
-                        .font(.system(size: 10))
-                    Text(post.location)
-                        .font(SeenicFont.body(13))
+                    Image(systemName: "mappin").font(.system(size: 10))
+                    Text(post.location).font(SeenicFont.body(13))
                 }
                 .foregroundStyle(SeenicColor.textMuted)
             }
@@ -307,34 +412,73 @@ struct DiscoverView: View {
 
     // MARK: - Data
 
-    private func loadContent() async {
-        do {
-            trendingPlaces = try await services.places.fetchTrendingPlaces()
-        } catch {
-            trendingPlaces = Place.mocks
-        }
+    private func loadContent(force: Bool) async {
+        async let challengeTask: Challenge? = try? await services.challenges.fetchTodaysChallenge()
+        async let nearbyTask: [Post] = loadNearby()
+        async let forYouTask: [Post] = loadForYou()
+        async let routesTask: [SavedRoute] = (try? await services.routes.fetchTrendingPublic(sinceDays: 14, limit: 10)) ?? []
+        async let usersTask: [User] = loadSuggestedUsers()
 
-        // Load suggested users (everyone except current user)
+        let (challenge, nearby, forYou, routes, users) = await (challengeTask, nearbyTask, forYouTask, routesTask, usersTask)
+
+        todaysChallenge = challenge
+        nearbyPosts = nearby
+        forYouPosts = forYou
+        communityRoutes = routes
+        suggestedUsers = users
+    }
+
+    private func loadNearby() async -> [Post] {
+        guard let loc = locationManager.lastLocation?.coordinate else { return [] }
         do {
-            let allUsers = try await services.users.searchUsers(query: "")
-            suggestedUsers = allUsers.filter { $0.id != appState.currentUser?.id }
-        } catch {}
+            return try await services.places.fetchNearbyPosts(
+                latitude: loc.latitude,
+                longitude: loc.longitude,
+                radiusMeters: 80_000
+            )
+        } catch {
+            return []
+        }
+    }
+
+    private func loadForYou() async -> [Post] {
+        do {
+            let pool = try await services.posts.fetchExploreFeed(page: 0, limit: 60)
+            let now = Date()
+            let ranked = pool
+                .map { post -> (Post, Double) in
+                    let ageDays = max(1, now.timeIntervalSince(post.createdAt) / 86400)
+                    let score = (Double(post.likeCount) * 1.0
+                                 + Double(post.saveCount) * 2.0
+                                 + Double(post.commentCount) * 1.5)
+                                / pow(ageDays + 2, 1.5)
+                    return (post, score)
+                }
+                .sorted { $0.1 > $1.1 }
+            return Array(ranked.prefix(10).map(\.0))
+        } catch {
+            return []
+        }
+    }
+
+    private func loadSuggestedUsers() async -> [User] {
+        // Reuse search as a generic "explore users" until a proper suggestions RPC exists.
+        do {
+            return try await services.users.searchUsers(query: "")
+        } catch {
+            return []
+        }
     }
 
     private func performSearch(query: String) {
         guard !query.isEmpty else {
             searchResults = []
-            userSearchResults = []
             return
         }
         isSearching = true
         Task {
-            // Search users
-            userSearchResults = (try? await services.users.searchUsers(query: query)) ?? []
-
-            // Search posts
             let lowered = query.lowercased()
-            if let posts = try? await services.posts.fetchExploreFeed(page: 0, limit: 50) {
+            if let posts = try? await services.posts.fetchExploreFeed(page: 0, limit: 100) {
                 searchResults = posts.filter {
                     $0.title.lowercased().contains(lowered) ||
                     $0.location.lowercased().contains(lowered) ||

@@ -18,6 +18,7 @@ protocol PostServiceProtocol {
     func fetchUserPosts(userId: String) async throws -> [Post]
     func fetchLikedPostIds() async throws -> Set<String>
     func fetchSavedPostIds() async throws -> Set<String>
+    func fetchPostsByIds(_ ids: [String]) async throws -> [Post]
 }
 
 // MARK: - Supabase Implementation
@@ -43,27 +44,34 @@ final class SupabasePostService: PostServiceProtocol {
             return []
         }
 
-        // Get followed user IDs
-        struct FollowRow: Codable {
+        // Get accepted connections in either direction
+        struct ConnRow: Codable {
+            let followerId: String
             let followingId: String
             enum CodingKeys: String, CodingKey {
+                case followerId = "follower_id"
                 case followingId = "following_id"
             }
         }
-        let follows: [FollowRow] = try await client.from("follows")
-            .select("following_id")
-            .eq("follower_id", value: userId)
+        let conns: [ConnRow] = try await client.from("follows")
+            .select("follower_id, following_id")
+            .or("follower_id.eq.\(userId),following_id.eq.\(userId)")
+            .eq("status", value: "accepted")
             .execute()
             .value
 
-        let followedIds = follows.map(\.followingId)
-        if followedIds.isEmpty { return [] }
+        var friendIds = Set<String>()
+        for c in conns {
+            if c.followerId != userId { friendIds.insert(c.followerId) }
+            if c.followingId != userId { friendIds.insert(c.followingId) }
+        }
+        if friendIds.isEmpty { return [] }
 
         let from = page * limit
         let to = from + limit - 1
         let posts: [Post] = try await client.from("posts")
             .select(postSelect)
-            .in("author_id", values: followedIds)
+            .in("author_id", values: Array(friendIds))
             .order("created_at", ascending: false)
             .range(from: from, to: to)
             .execute()
@@ -238,6 +246,17 @@ final class SupabasePostService: PostServiceProtocol {
             .value
         return Set(saves.map(\.postId))
     }
+
+    func fetchPostsByIds(_ ids: [String]) async throws -> [Post] {
+        if ids.isEmpty { return [] }
+        let posts: [Post] = try await client.from("posts")
+            .select(postSelect)
+            .in("id", values: ids)
+            .execute()
+            .value
+        let byId = Dictionary(uniqueKeysWithValues: posts.map { ($0.id, $0) })
+        return ids.compactMap { byId[$0] }
+    }
 }
 
 // MARK: - Mock Implementation
@@ -318,4 +337,14 @@ final class MockPostService: PostServiceProtocol {
 
     func fetchLikedPostIds() async throws -> Set<String> { [] }
     func fetchSavedPostIds() async throws -> Set<String> { [] }
+
+    func fetchPostsByIds(_ ids: [String]) async throws -> [Post] {
+        try await Task.sleep(for: .milliseconds(150))
+        #if DEBUG
+        let byId = Dictionary(uniqueKeysWithValues: Post.all.map { ($0.id, $0) })
+        return ids.compactMap { byId[$0] }
+        #else
+        return []
+        #endif
+    }
 }

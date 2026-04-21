@@ -1,31 +1,9 @@
 import SwiftUI
-import Supabase
 
 enum ProfileTab: String, CaseIterable {
     case posts = "Seenics"
     case saved = "Must-See"
     case routes = "Routes"
-}
-
-struct SavedRoute: Identifiable, Codable {
-    let id: String
-    let userId: String
-    let name: String
-    let destinationName: String?
-    let distanceMeters: Double?
-    let durationSeconds: Double?
-    let scenicCount: Int
-    let createdAt: Date
-
-    enum CodingKeys: String, CodingKey {
-        case id, name
-        case userId = "user_id"
-        case destinationName = "destination_name"
-        case distanceMeters = "distance_meters"
-        case durationSeconds = "duration_seconds"
-        case scenicCount = "scenic_count"
-        case createdAt = "created_at"
-    }
 }
 
 struct ProfileView: View {
@@ -35,16 +13,29 @@ struct ProfileView: View {
     @State private var selectedTab: ProfileTab = .posts
     @State private var showEditProfile = false
     @State private var showSettings = false
-    @State private var showFollowers = false
-    @State private var showFollowing = false
-    @State private var isFollowing = false
+    @State private var showFriends = false
+    @State private var showRequests = false
+    @State private var showFindPeople = false
+    @State private var connectionStatus: ConnectionStatus = .none
+    @State private var friendCount = 0
+    @State private var pendingRequestCount = 0
     @State private var user: User? = nil
     @State private var userPosts: [Post] = []
     @State private var savedPosts: [Post] = []
     @State private var savedRoutes: [SavedRoute] = []
+    @State private var allStops: [RouteStop] = []
     @State private var isLoading = true
+    @State private var selectedPost: Post? = nil
     @Environment(\.appState) private var appState
     @Environment(\.services) private var services
+
+    private var postsInRoute: Set<String> {
+        Set(allStops.map(\.postId))
+    }
+
+    private var postsVisited: Set<String> {
+        Set(allStops.filter { $0.isVisited }.map(\.postId))
+    }
 
     private var displayUser: User? { user ?? appState.currentUser }
     private var isOwnProfile: Bool { userId == nil || userId == appState.currentUser?.id }
@@ -107,54 +98,54 @@ struct ProfileView: View {
                             // Stats
                             HStack(spacing: 40) {
                                 stat(value: "\(user.postCount)", label: "Seenics")
-                                Button { if isOwnProfile { showFollowers = true } } label: {
-                                    stat(value: "\(user.followerCount)", label: "Followers")
+                                Button { showFriends = true } label: {
+                                    stat(value: "\(friendCount)", label: "Friends")
                                 }
-                                Button { if isOwnProfile { showFollowing = true } } label: {
-                                    stat(value: "\(user.followingCount)", label: "Following")
+                                if isOwnProfile {
+                                    Button { showRequests = true } label: {
+                                        ZStack(alignment: .topTrailing) {
+                                            stat(value: "\(pendingRequestCount)", label: "Requests")
+                                            if pendingRequestCount > 0 {
+                                                Circle()
+                                                    .fill(SeenicColor.golden)
+                                                    .frame(width: 8, height: 8)
+                                                    .offset(x: 8, y: -4)
+                                            }
+                                        }
+                                    }
                                 }
                             }
                             .padding(.top, 24)
 
                             // Action button
                             if isOwnProfile {
-                                Button { showEditProfile = true } label: {
-                                    Text("Edit Profile")
-                                        .font(SeenicFont.body(14, weight: .medium))
+                                HStack(spacing: 10) {
+                                    Button { showEditProfile = true } label: {
+                                        Text("Edit Profile")
+                                            .font(SeenicFont.body(14, weight: .medium))
+                                            .foregroundStyle(.white)
+                                            .padding(.horizontal, 20)
+                                            .padding(.vertical, 8)
+                                            .background(Capsule().stroke(.white.opacity(0.3), lineWidth: 1))
+                                    }
+
+                                    Button { showFindPeople = true } label: {
+                                        HStack(spacing: 6) {
+                                            Image(systemName: "person.badge.plus")
+                                                .font(.system(size: 12, weight: .medium))
+                                            Text("Find People")
+                                                .font(SeenicFont.body(14, weight: .medium))
+                                        }
                                         .foregroundStyle(.white)
-                                        .padding(.horizontal, 24)
+                                        .padding(.horizontal, 16)
                                         .padding(.vertical, 8)
-                                        .background(Capsule().stroke(.white.opacity(0.3), lineWidth: 1))
+                                        .background(Capsule().fill(SeenicColor.goldenGradient))
+                                    }
                                 }
                                 .padding(.top, 20)
                             } else {
-                                Button {
-                                    withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
-                                        isFollowing.toggle()
-                                    }
-                                    HapticEngine.medium()
-                                    Task {
-                                        if isFollowing {
-                                            try? await services.users.followUser(id: user.id)
-                                        } else {
-                                            try? await services.users.unfollowUser(id: user.id)
-                                        }
-                                    }
-                                } label: {
-                                    Text(isFollowing ? "Following" : "Follow")
-                                        .font(SeenicFont.body(14, weight: .semibold))
-                                        .foregroundStyle(.white)
-                                        .padding(.horizontal, 24)
-                                        .padding(.vertical, 8)
-                                        .background {
-                                            if isFollowing {
-                                                Capsule().stroke(.white.opacity(0.3), lineWidth: 1)
-                                            } else {
-                                                Capsule().fill(SeenicColor.goldenGradient)
-                                            }
-                                        }
-                                }
-                                .padding(.top, 20)
+                                connectionButton(for: user)
+                                    .padding(.top, 20)
                             }
                         }
 
@@ -202,7 +193,14 @@ struct ProfileView: View {
                             } else {
                                 VStack(spacing: 8) {
                                     ForEach(savedRoutes) { route in
-                                        routeRow(route)
+                                        NavigationLink {
+                                            SavedRouteDetailView(routeId: route.id) {
+                                                Task { await loadProfile() }
+                                            }
+                                        } label: {
+                                            routeRow(route)
+                                        }
+                                        .buttonStyle(.plain)
                                     }
                                 }
                                 .padding(.horizontal, 16)
@@ -223,28 +221,62 @@ struct ProfileView: View {
                                 .frame(height: 200)
                                 .padding(.top, 20)
                             } else {
+                                // Must-See legend: in-route + visited badges
+                                if selectedTab == .saved && isOwnProfile && !savedPosts.isEmpty {
+                                    HStack(spacing: 14) {
+                                        legendBadge(
+                                            icon: "point.topleft.down.to.point.bottomright.curvepath",
+                                            color: SeenicColor.golden,
+                                            text: "In a route"
+                                        )
+                                        legendBadge(
+                                            icon: "checkmark",
+                                            color: SeenicColor.sage,
+                                            text: "Visited"
+                                        )
+                                        Spacer()
+                                    }
+                                    .padding(.horizontal, 16)
+                                    .padding(.vertical, 10)
+                                }
+
                                 LazyVGrid(columns: columns, spacing: 2) {
                                     ForEach(gridPosts) { post in
-                                        Color.clear
-                                            .aspectRatio(1, contentMode: .fit)
-                                            .overlay {
-                                                AsyncImage(url: post.imageURL) { phase in
-                                                    switch phase {
-                                                    case .success(let image):
-                                                        image
-                                                            .resizable()
-                                                            .aspectRatio(contentMode: .fill)
-                                                    case .failure:
-                                                        SeenicColor.gridDark
-                                                    case .empty:
-                                                        SeenicColor.gridDark
-                                                            .overlay(ProgressView().tint(.white))
-                                                    @unknown default:
-                                                        SeenicColor.gridDark
+                                        Button {
+                                            selectedPost = post
+                                        } label: {
+                                            Color.clear
+                                                .aspectRatio(1, contentMode: .fit)
+                                                .overlay {
+                                                    AsyncImage(url: post.imageURL) { phase in
+                                                        switch phase {
+                                                        case .success(let image):
+                                                            image
+                                                                .resizable()
+                                                                .aspectRatio(contentMode: .fill)
+                                                        case .failure:
+                                                            SeenicColor.gridDark
+                                                        case .empty:
+                                                            SeenicColor.gridDark
+                                                                .overlay(ProgressView().tint(.white))
+                                                        @unknown default:
+                                                            SeenicColor.gridDark
+                                                        }
                                                     }
                                                 }
-                                            }
-                                            .clipped()
+                                                .clipped()
+                                                .overlay(alignment: .topTrailing) {
+                                                    if selectedTab == .saved {
+                                                        mustSeeBadge(for: post)
+                                                    }
+                                                }
+                                                .overlay {
+                                                    if selectedTab == .saved, postsVisited.contains(post.id) {
+                                                        SeenicColor.sage.opacity(0.22)
+                                                    }
+                                                }
+                                        }
+                                        .buttonStyle(.plain)
                                     }
                                 }
                                 .padding(.bottom, 16)
@@ -292,11 +324,22 @@ struct ProfileView: View {
                     await loadProfile()
                 }
             }
-            .sheet(isPresented: $showFollowers) {
-                FollowListView(userId: displayUser?.id ?? "", mode: .followers)
+            .sheet(isPresented: $showFriends) {
+                FriendsListView(userId: displayUser?.id ?? "", isOwnList: isOwnProfile)
             }
-            .sheet(isPresented: $showFollowing) {
-                FollowListView(userId: displayUser?.id ?? "", mode: .following)
+            .sheet(isPresented: $showRequests) {
+                FriendRequestsView {
+                    Task { await loadProfile() }
+                }
+            }
+            .sheet(isPresented: $showFindPeople) {
+                FindPeopleView()
+            }
+            .sheet(item: $selectedPost, onDismiss: {
+                // Rehydrate Must-See grid after the user may have toggled a save
+                Task { await loadProfile() }
+            }) { post in
+                CardDetailView(post: post)
             }
             .navigationDestination(isPresented: $showSettings) {
                 SettingsView()
@@ -315,27 +358,133 @@ struct ProfileView: View {
                 appState.currentUser = user
             } else if let id = userId {
                 user = try await services.users.fetchUser(id: id)
-                isFollowing = user?.isFollowing ?? false
+                connectionStatus = (try? await services.users.connectionStatus(withUserId: id)) ?? .none
             }
 
             if let uid = displayUser?.id {
                 userPosts = try await services.posts.fetchUserPosts(userId: uid)
+                // Load friend count from actual friends list
+                let friends = (try? await services.users.fetchFriends(userId: uid)) ?? []
+                friendCount = friends.count
             }
             if isOwnProfile {
                 savedPosts = try await services.posts.fetchSavedPosts()
+                let requests = (try? await services.users.fetchPendingRequests()) ?? []
+                pendingRequestCount = requests.count
 
-                // Load saved routes
-                let routes: [SavedRoute] = try await SupabaseClientManager.shared.client
-                    .from("routes")
-                    .select()
-                    .eq("user_id", value: displayUser?.id ?? "")
-                    .order("created_at", ascending: false)
-                    .execute()
-                    .value
-                savedRoutes = routes
+                // Load saved routes + all stops across those routes (drives Must-See badges)
+                if let uid = displayUser?.id {
+                    savedRoutes = (try? await services.routes.fetchUserRoutes(userId: uid)) ?? []
+                    allStops = (try? await services.routes.fetchAllUserStops(userId: uid)) ?? []
+                }
             }
         } catch {}
         isLoading = false
+    }
+
+    // MARK: - Must-See badges
+
+    @ViewBuilder
+    private func mustSeeBadge(for post: Post) -> some View {
+        if postsVisited.contains(post.id) {
+            badgeChip(icon: "checkmark", color: SeenicColor.sage)
+        } else if postsInRoute.contains(post.id) {
+            badgeChip(icon: "point.topleft.down.to.point.bottomright.curvepath", color: SeenicColor.golden)
+        }
+    }
+
+    private func badgeChip(icon: String, color: Color) -> some View {
+        Image(systemName: icon)
+            .font(.system(size: 10, weight: .bold))
+            .foregroundStyle(.white)
+            .frame(width: 20, height: 20)
+            .background(Circle().fill(color))
+            .overlay(Circle().stroke(.black.opacity(0.25), lineWidth: 0.5))
+            .padding(4)
+    }
+
+    private func legendBadge(icon: String, color: Color, text: String) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: icon)
+                .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 16, height: 16)
+                .background(Circle().fill(color))
+            Text(text)
+                .font(SeenicFont.body(11, weight: .medium))
+                .foregroundStyle(.white.opacity(0.6))
+        }
+    }
+
+    @ViewBuilder
+    private func connectionButton(for otherUser: User) -> some View {
+        switch connectionStatus {
+        case .none:
+            Button {
+                Task {
+                    try? await services.users.sendFriendRequest(toUserId: otherUser.id)
+                    connectionStatus = .sent
+                    HapticEngine.success()
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "person.badge.plus")
+                        .font(.system(size: 12, weight: .medium))
+                    Text("Add Friend")
+                        .font(SeenicFont.body(14, weight: .semibold))
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 8)
+                .background(Capsule().fill(SeenicColor.goldenGradient))
+            }
+        case .sent:
+            Text("Request Sent")
+                .font(SeenicFont.body(14, weight: .medium))
+                .foregroundStyle(.white.opacity(0.5))
+                .padding(.horizontal, 20)
+                .padding(.vertical, 8)
+                .background(Capsule().stroke(.white.opacity(0.2), lineWidth: 1))
+        case .received:
+            Button {
+                Task {
+                    try? await services.users.acceptFriendRequest(fromUserId: otherUser.id)
+                    connectionStatus = .friends
+                    friendCount += 1
+                    HapticEngine.success()
+                }
+            } label: {
+                Text("Accept Request")
+                    .font(SeenicFont.body(14, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 8)
+                    .background(Capsule().fill(SeenicColor.sage))
+            }
+        case .friends:
+            Menu {
+                Button(role: .destructive) {
+                    Task {
+                        try? await services.users.removeFriend(userId: otherUser.id)
+                        connectionStatus = .none
+                        friendCount = max(0, friendCount - 1)
+                    }
+                } label: {
+                    Label("Remove Friend", systemImage: "person.badge.minus")
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 10, weight: .bold))
+                    Text("Friends")
+                        .font(SeenicFont.body(14, weight: .semibold))
+                }
+                .foregroundStyle(SeenicColor.sage)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 8)
+                .background(Capsule().stroke(SeenicColor.sage.opacity(0.5), lineWidth: 1))
+            }
+        }
     }
 
     private func routeRow(_ route: SavedRoute) -> some View {

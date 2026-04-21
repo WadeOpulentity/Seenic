@@ -261,7 +261,11 @@ struct CardView: View {
                     }
                     .padding(.bottom, 24)
 
-                    // Action row
+                    // Route actions (primary)
+                    RouteActionsRowDark(post: post)
+                        .padding(.bottom, 10)
+
+                    // Secondary actions
                     HStack(spacing: 10) {
                         if let lat = post.latitude, let lng = post.longitude {
                             Button {
@@ -271,21 +275,21 @@ struct CardView: View {
                                 mapItem.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDefault])
                             } label: {
                                 Label("Directions", systemImage: "location.circle")
-                                    .font(SeenicFont.body(13, weight: .medium))
-                                    .foregroundStyle(.white)
-                                    .padding(.horizontal, 14)
-                                    .padding(.vertical, 9)
-                                    .background(Capsule().fill(.white.opacity(0.12)))
+                                    .font(SeenicFont.body(12, weight: .medium))
+                                    .foregroundStyle(.white.opacity(0.75))
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 7)
+                                    .background(Capsule().fill(.white.opacity(0.08)))
                             }
                         }
 
                         Button { showComments = true } label: {
                             Label("Comments", systemImage: "bubble.left")
-                                .font(SeenicFont.body(13, weight: .medium))
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 9)
-                                .background(Capsule().fill(.white.opacity(0.12)))
+                                .font(SeenicFont.body(12, weight: .medium))
+                                .foregroundStyle(.white.opacity(0.75))
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 7)
+                                .background(Capsule().fill(.white.opacity(0.08)))
                         }
                     }
 

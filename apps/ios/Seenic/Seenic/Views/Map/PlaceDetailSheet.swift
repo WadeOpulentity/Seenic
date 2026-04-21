@@ -72,7 +72,11 @@ struct PlaceDetailSheet: View {
                         }
                         .padding(.top, 4)
 
-                        // Directions button
+                        // Route actions (primary)
+                        RouteActionsRow(post: post)
+                            .padding(.top, 8)
+
+                        // Directions (secondary)
                         if let lat = post.latitude, let lng = post.longitude {
                             Button {
                                 let placemark = MKPlacemark(coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lng))
@@ -82,19 +86,19 @@ struct PlaceDetailSheet: View {
                             } label: {
                                 HStack(spacing: 8) {
                                     Image(systemName: "arrow.triangle.turn.up.right.diamond")
-                                        .font(.system(size: 16, weight: .medium))
+                                        .font(.system(size: 14, weight: .medium))
                                     Text("Get Directions")
-                                        .font(SeenicFont.body(16, weight: .semibold))
+                                        .font(SeenicFont.body(14, weight: .semibold))
                                 }
-                                .foregroundStyle(.white)
+                                .foregroundStyle(SeenicColor.textSoft)
                                 .frame(maxWidth: .infinity)
-                                .padding(.vertical, 14)
+                                .padding(.vertical, 11)
                                 .background(
                                     RoundedRectangle(cornerRadius: SeenicRadius.md)
-                                        .fill(SeenicColor.goldenGradient)
+                                        .fill(SeenicColor.mist.opacity(0.4))
                                 )
                             }
-                            .padding(.top, 8)
+                            .padding(.top, 2)
                         }
                     }
                     .padding(.horizontal, 4)

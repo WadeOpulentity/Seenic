@@ -6,6 +6,8 @@ enum NotificationType: String, Codable {
     case follow
     case mention
     case challenge
+    case connectionRequest = "connection_request"
+    case connectionAccepted = "connection_accepted"
 }
 
 struct SeenicNotification: Identifiable, Codable {
@@ -124,6 +126,8 @@ extension SeenicNotification {
         case .follow: return "started following you"
         case .mention: return "mentioned you"
         case .challenge: return message ?? "New challenge available"
+        case .connectionRequest: return "wants to connect"
+        case .connectionAccepted: return "accepted your request"
         }
     }
 
@@ -134,6 +138,8 @@ extension SeenicNotification {
         case .follow: return "person.badge.plus"
         case .mention: return "at"
         case .challenge: return "flag.fill"
+        case .connectionRequest: return "person.crop.circle.badge.plus"
+        case .connectionAccepted: return "checkmark.circle.fill"
         }
     }
 }

@@ -20,8 +20,12 @@ struct SeenicMapView: View {
     @State private var isLoadingPosts = false
     @State private var routeDestination: MKMapItem?
     @State private var routeSaved = false
+    @State private var routeSaving = false
+    @State private var routeSaveError: String? = nil
+    @State private var routeDensity: DensityTier? = nil
     @State private var showSaveRouteSheet = false
     @State private var routeName = ""
+    @State private var currentSpan: MKCoordinateSpan = MKCoordinateSpan(latitudeDelta: 35, longitudeDelta: 35)
     @Environment(\.locationManager) private var locationManager
     @Environment(\.services) private var services
     @Environment(\.appState) private var appState
@@ -36,17 +40,73 @@ struct SeenicMapView: View {
         displayPosts.filter { $0.latitude != nil && $0.longitude != nil }
     }
 
+    // Cluster posts into grid cells sized by current zoom. Individual pins when
+    // a cell has only one post, cluster badges when multiple. Routes always show
+    // individual pins (ordered stops are meaningful).
+    private var mapItems: [MapItem] {
+        let posts = postsWithCoordinates
+        // When viewing a route, never cluster — the ordered stops matter.
+        if !routePosts.isEmpty {
+            return posts.map { .single($0) }
+        }
+        // Cell size ~ span / 8 so ~8×8 grid across the screen.
+        let cellSize = max(currentSpan.latitudeDelta, currentSpan.longitudeDelta) / 8.0
+        // Below ~0.8° span (~55 miles), show all pins individually.
+        if cellSize < 0.1 {
+            return posts.map { .single($0) }
+        }
+        var buckets: [String: [Post]] = [:]
+        for post in posts {
+            guard let lat = post.latitude, let lng = post.longitude else { continue }
+            let key = "\(Int(lat / cellSize)),\(Int(lng / cellSize))"
+            buckets[key, default: []].append(post)
+        }
+        return buckets.values.map { bucket in
+            bucket.count == 1 ? .single(bucket[0]) : .cluster(bucket)
+        }
+    }
+
+    enum MapItem: Identifiable {
+        case single(Post)
+        case cluster([Post])
+
+        var id: String {
+            switch self {
+            case .single(let post): return "p-\(post.id)"
+            case .cluster(let posts): return "c-" + posts.map(\.id).sorted().joined(separator: "-")
+            }
+        }
+
+        var coordinate: CLLocationCoordinate2D {
+            switch self {
+            case .single(let post):
+                return CLLocationCoordinate2D(latitude: post.latitude ?? 0, longitude: post.longitude ?? 0)
+            case .cluster(let posts):
+                let lat = posts.compactMap(\.latitude).reduce(0, +) / Double(posts.count)
+                let lng = posts.compactMap(\.longitude).reduce(0, +) / Double(posts.count)
+                return CLLocationCoordinate2D(latitude: lat, longitude: lng)
+            }
+        }
+    }
+
     var body: some View {
         ZStack {
             // Map
             Map(position: $cameraPosition) {
                 UserAnnotation()
 
-                ForEach(postsWithCoordinates) { post in
-                    if let lat = post.latitude, let lng = post.longitude {
-                        Annotation(post.title, coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lng)) {
+                ForEach(mapItems) { item in
+                    switch item {
+                    case .single(let post):
+                        Annotation(post.title, coordinate: item.coordinate) {
                             MapAnnotationView(post: post) {
                                 selectedPost = post
+                            }
+                        }
+                    case .cluster(let posts):
+                        Annotation("", coordinate: item.coordinate) {
+                            ClusterBadgeView(posts: posts) {
+                                zoomToCluster(posts)
                             }
                         }
                     }
@@ -64,6 +124,9 @@ struct SeenicMapView: View {
             }
             .mapStyle(.standard(elevation: .realistic))
             .mapControls {}
+            .onMapCameraChange(frequency: .onEnd) { ctx in
+                currentSpan = ctx.region.span
+            }
             .ignoresSafeArea()
 
             // Controls overlay
@@ -154,10 +217,11 @@ struct SeenicMapView: View {
                 .presentationDragIndicator(.visible)
         }
         .fullScreenCover(isPresented: $showRouteSearch) {
-            RouteSearchView { route, posts, destination in
+            RouteSearchView { route, posts, destination, density in
                 routePolyline = route
                 routePosts = posts
                 routeDestination = destination
+                routeDensity = density
                 routeSaved = false
                 showMyPosts = false
 
@@ -179,6 +243,18 @@ struct SeenicMapView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("Give this route a name so you can find it later")
+        }
+        .alert(
+            "Couldn't save route",
+            isPresented: Binding(
+                get: { routeSaveError != nil },
+                set: { if !$0 { routeSaveError = nil } }
+            ),
+            presenting: routeSaveError
+        ) { _ in
+            Button("OK", role: .cancel) { routeSaveError = nil }
+        } message: { msg in
+            Text(msg)
         }
         .task {
             await loadNearbyPosts()
@@ -210,10 +286,15 @@ struct SeenicMapView: View {
                     routeName = "Route to \(routeDestination?.name ?? "destination")"
                     showSaveRouteSheet = true
                 } label: {
-                    Image(systemName: routeSaved ? "checkmark.circle.fill" : "bookmark")
-                        .font(.system(size: 18))
-                        .foregroundStyle(routeSaved ? SeenicColor.sage : SeenicColor.textMuted)
+                    if routeSaving {
+                        ProgressView().tint(SeenicColor.golden)
+                    } else {
+                        Image(systemName: routeSaved ? "checkmark.circle.fill" : "bookmark")
+                            .font(.system(size: 18))
+                            .foregroundStyle(routeSaved ? SeenicColor.sage : SeenicColor.textMuted)
+                    }
                 }
+                .disabled(routeSaving)
                 .disabled(routeSaved)
                 .padding(.trailing, 4)
 
@@ -335,6 +416,27 @@ struct SeenicMapView: View {
 
     // MARK: - Helpers
 
+    private func zoomToCluster(_ posts: [Post]) {
+        let coords = posts.compactMap { post -> CLLocationCoordinate2D? in
+            guard let lat = post.latitude, let lng = post.longitude else { return nil }
+            return CLLocationCoordinate2D(latitude: lat, longitude: lng)
+        }
+        guard !coords.isEmpty else { return }
+        let lats = coords.map(\.latitude)
+        let lngs = coords.map(\.longitude)
+        let center = CLLocationCoordinate2D(
+            latitude: (lats.min()! + lats.max()!) / 2,
+            longitude: (lngs.min()! + lngs.max()!) / 2
+        )
+        let span = MKCoordinateSpan(
+            latitudeDelta: max((lats.max()! - lats.min()!) * 1.6, 0.05),
+            longitudeDelta: max((lngs.max()! - lngs.min()!) * 1.6, 0.05)
+        )
+        withAnimation(.easeInOut(duration: 0.4)) {
+            cameraPosition = .region(MKCoordinateRegion(center: center, span: span))
+        }
+    }
+
     private func recenter() {
         if let location = locationManager.lastLocation {
             withAnimation(.easeInOut(duration: 0.5)) {
@@ -406,65 +508,90 @@ struct SeenicMapView: View {
     }
 
     private func saveRoute(route: MKRoute?, name: String? = nil) {
-        guard let userId = appState.currentUser?.id else { return }
-
-        struct NewRoute: Encodable {
-            let userId: String
-            let name: String
-            let destinationName: String?
-            let originLat: Double?
-            let originLng: Double?
-            let destinationLat: Double?
-            let destinationLng: Double?
-            let distanceMeters: Double
-            let durationSeconds: Double
-            let scenicCount: Int
-            let radiusMeters: Double
-
-            enum CodingKeys: String, CodingKey {
-                case userId = "user_id"
-                case name
-                case destinationName = "destination_name"
-                case originLat = "origin_lat"
-                case originLng = "origin_lng"
-                case destinationLat = "destination_lat"
-                case destinationLng = "destination_lng"
-                case distanceMeters = "distance_meters"
-                case durationSeconds = "duration_seconds"
-                case scenicCount = "scenic_count"
-                case radiusMeters = "radius_meters"
-            }
-        }
-
         let destCoord = routeDestination?.placemark.coordinate
         let originCoord = locationManager.lastLocation?.coordinate
         let destName = routeDestination?.name ?? "Unknown"
         let routeTitle = (name ?? "").isEmpty ? "Route to \(destName)" : name!
 
-        let newRoute = NewRoute(
-            userId: userId,
-            name: routeTitle,
-            destinationName: destName,
+        let distance = routeLegs.isEmpty
+            ? (route?.distance ?? 0)
+            : routeLegs.reduce(0) { $0 + $1.distance }
+        let duration = routeLegs.isEmpty
+            ? (route?.expectedTravelTime ?? 0)
+            : routeLegs.reduce(0) { $0 + $1.expectedTravelTime }
+
+        let orderedStopIds = sortedStopIds(
+            posts: routePosts,
             originLat: originCoord?.latitude,
             originLng: originCoord?.longitude,
-            destinationLat: destCoord?.latitude,
-            destinationLng: destCoord?.longitude,
-            distanceMeters: routeLegs.isEmpty ? (route?.distance ?? 0) : routeLegs.reduce(0) { $0 + $1.distance },
-            durationSeconds: routeLegs.isEmpty ? (route?.expectedTravelTime ?? 0) : routeLegs.reduce(0) { $0 + $1.expectedTravelTime },
-            scenicCount: routePosts.count,
-            radiusMeters: 5000
+            destLat: destCoord?.latitude,
+            destLng: destCoord?.longitude
         )
+
+        routeSaving = true
+        routeSaveError = nil
 
         Task {
             do {
-                try await SupabaseClientManager.shared.client
-                    .from("routes")
-                    .insert(newRoute)
-                    .execute()
-                routeSaved = true
-                HapticEngine.success()
-            } catch {}
+                _ = try await services.routes.createRoute(
+                    name: routeTitle,
+                    destinationName: destName,
+                    originLat: originCoord?.latitude,
+                    originLng: originCoord?.longitude,
+                    destinationLat: destCoord?.latitude,
+                    destinationLng: destCoord?.longitude,
+                    distanceMeters: distance,
+                    durationSeconds: duration,
+                    radiusMeters: 5000,
+                    densityTier: routeDensity?.rawValue,
+                    orderedStopPostIds: orderedStopIds
+                )
+                await MainActor.run {
+                    routeSaving = false
+                    routeSaved = true
+                    HapticEngine.success()
+                }
+            } catch {
+                print("🔴 createRoute failed: \(error)")
+                await MainActor.run {
+                    routeSaving = false
+                    routeSaveError = describe(error)
+                }
+            }
         }
+    }
+
+    private func describe(_ error: Error) -> String {
+        let base = (error as NSError).localizedDescription
+        let nested = (error as NSError).userInfo["error_description"] as? String
+        return nested ?? base
+    }
+
+    private func sortedStopIds(
+        posts: [Post],
+        originLat: Double?,
+        originLng: Double?,
+        destLat: Double?,
+        destLng: Double?
+    ) -> [String] {
+        let withCoords = posts.filter { $0.latitude != nil && $0.longitude != nil }
+        guard let oLat = originLat, let oLng = originLng,
+              let dLat = destLat, let dLng = destLng else {
+            return withCoords.map(\.id)
+        }
+        return withCoords
+            .sorted { a, b in
+                routeProgress(
+                    point: (a.latitude!, a.longitude!),
+                    from: (oLat, oLng),
+                    to: (dLat, dLng)
+                ) < routeProgress(
+                    point: (b.latitude!, b.longitude!),
+                    from: (oLat, oLng),
+                    to: (dLat, dLng)
+                )
+            }
+            .map(\.id)
     }
 
     private func calculateMultiLegRoute(stops: [Post], destination: MKMapItem) {

@@ -9,6 +9,8 @@ final class ServiceContainer {
     let places: PlaceServiceProtocol
     let images: ImageServiceProtocol
     let notifications: NotificationServiceProtocol
+    let routes: RouteServiceProtocol
+    let challenges: ChallengeServiceProtocol
 
     init(
         auth: AuthServiceProtocol = SupabaseAuthService(),
@@ -17,7 +19,9 @@ final class ServiceContainer {
         comments: CommentServiceProtocol = SupabaseCommentService(),
         places: PlaceServiceProtocol = SupabasePlaceService(),
         images: ImageServiceProtocol = SupabaseImageService(),
-        notifications: NotificationServiceProtocol = SupabaseNotificationService()
+        notifications: NotificationServiceProtocol = SupabaseNotificationService(),
+        routes: RouteServiceProtocol = SupabaseRouteService(),
+        challenges: ChallengeServiceProtocol = SupabaseChallengeService()
     ) {
         self.auth = auth
         self.posts = posts
@@ -26,6 +30,8 @@ final class ServiceContainer {
         self.places = places
         self.images = images
         self.notifications = notifications
+        self.routes = routes
+        self.challenges = challenges
     }
 
     static func mock() -> ServiceContainer {
@@ -36,7 +42,9 @@ final class ServiceContainer {
             comments: MockCommentService(),
             places: MockPlaceService(),
             images: MockImageService(),
-            notifications: MockNotificationService()
+            notifications: MockNotificationService(),
+            routes: MockRouteService(),
+            challenges: MockChallengeService()
         )
     }
 }
