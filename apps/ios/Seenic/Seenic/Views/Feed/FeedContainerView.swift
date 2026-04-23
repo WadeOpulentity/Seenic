@@ -16,12 +16,15 @@ struct FeedContainerView: View {
             Group {
                 switch selectedFeed {
                 case .explore:
-                    if feedState.explorePosts.isEmpty && !feedState.isLoading {
+                    if feedState.error != nil && feedState.explorePosts.isEmpty {
+                        errorView
+                    } else if feedState.explorePosts.isEmpty && !feedState.isLoading {
                         emptyFeedView
                     } else {
                         FeedView(
                             posts: feedState.explorePosts,
-                            onLoadMore: { await feedState.loadMoreExploreFeed() }
+                            onLoadMore: { await feedState.loadMoreExploreFeed() },
+                            onRefresh: { await feedState.loadExploreFeed() }
                         )
                     }
                 case .friends:
@@ -30,7 +33,8 @@ struct FeedContainerView: View {
                         ZStack(alignment: .top) {
                             FeedView(
                                 posts: feedState.explorePosts,
-                                onLoadMore: { await feedState.loadMoreExploreFeed() }
+                                onLoadMore: { await feedState.loadMoreExploreFeed() },
+                                onRefresh: { await feedState.loadExploreFeed() }
                             )
                             // Banner
                             VStack {
@@ -54,7 +58,8 @@ struct FeedContainerView: View {
                     } else {
                         FeedView(
                             posts: feedState.friendsPosts,
-                            onLoadMore: { await feedState.loadMoreFriendsFeed() }
+                            onLoadMore: { await feedState.loadMoreFriendsFeed() },
+                            onRefresh: { await feedState.loadFriendsFeed() }
                         )
                     }
                 }
@@ -85,6 +90,24 @@ struct FeedContainerView: View {
                 .background(Capsule().fill(.white.opacity(0.08)))
 
                 Spacer()
+
+                // Manual refresh
+                Button {
+                    Task { await feedState.loadExploreFeed() }
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.55))
+                        .rotationEffect(.degrees(feedState.isLoading ? 360 : 0))
+                        .animation(
+                            feedState.isLoading
+                                ? .linear(duration: 1).repeatForever(autoreverses: false)
+                                : .default,
+                            value: feedState.isLoading
+                        )
+                }
+                .disabled(feedState.isLoading)
+                .padding(.trailing, 14)
 
                 // Notifications
                 Button { showNotifications = true } label: {
@@ -131,6 +154,33 @@ struct FeedContainerView: View {
                 Text("Be the first to share a view")
                     .font(SeenicFont.body(15))
                     .foregroundStyle(.white.opacity(0.5))
+            }
+        }
+    }
+
+    private var errorView: some View {
+        ZStack {
+            Color.black
+            VStack(spacing: 18) {
+                Image(systemName: "wifi.exclamationmark")
+                    .font(.system(size: 44, weight: .thin))
+                    .foregroundStyle(SeenicColor.golden)
+                Text(feedState.error ?? "Couldn't load")
+                    .font(SeenicFont.body(15, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 40)
+                Button {
+                    Task { await feedState.loadExploreFeed() }
+                } label: {
+                    Text("Try again")
+                        .font(SeenicFont.body(14, weight: .semibold))
+                        .foregroundStyle(.black)
+                        .padding(.horizontal, 22)
+                        .padding(.vertical, 10)
+                        .background(Capsule().fill(SeenicColor.golden))
+                }
+                .disabled(feedState.isLoading)
             }
         }
     }

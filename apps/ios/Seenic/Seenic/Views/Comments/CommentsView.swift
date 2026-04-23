@@ -6,6 +6,8 @@ struct CommentsView: View {
     @State private var comments: [Comment] = []
     @State private var newCommentText = ""
     @State private var isLoading = true
+    @State private var loadError: String?
+    @State private var postError: String?
     @Environment(\.services) private var services
 
     var body: some View {
@@ -33,6 +35,25 @@ struct CommentsView: View {
                 ProgressView()
                     .tint(SeenicColor.golden)
                 Spacer()
+            } else if let loadError {
+                Spacer()
+                VStack(spacing: 8) {
+                    Text("Couldn't load comments")
+                        .font(SeenicFont.body(15, weight: .semibold))
+                        .foregroundStyle(.white)
+                    Text(loadError)
+                        .font(SeenicFont.body(13))
+                        .foregroundStyle(.white.opacity(0.5))
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 24)
+                    Button("Retry") {
+                        Task { await loadComments() }
+                    }
+                    .font(SeenicFont.body(14, weight: .semibold))
+                    .foregroundStyle(SeenicColor.golden)
+                    .padding(.top, 4)
+                }
+                Spacer()
             } else if comments.isEmpty {
                 Spacer()
                 EmptyStateView(
@@ -57,6 +78,15 @@ struct CommentsView: View {
             Rectangle()
                 .fill(.white.opacity(0.1))
                 .frame(height: 1)
+
+            // Inline post error
+            if let postError {
+                Text(postError)
+                    .font(SeenicFont.body(12))
+                    .foregroundStyle(.red.opacity(0.8))
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+            }
 
             // Input
             HStack(spacing: 12) {
@@ -92,10 +122,11 @@ struct CommentsView: View {
 
     private func loadComments() async {
         isLoading = true
+        loadError = nil
         do {
             comments = try await services.comments.fetchComments(postId: postId)
         } catch {
-            comments = Comment.mocks
+            loadError = error.localizedDescription
         }
         isLoading = false
     }
@@ -103,11 +134,16 @@ struct CommentsView: View {
     private func postComment() {
         let text = newCommentText
         newCommentText = ""
+        postError = nil
         Task {
             do {
                 let comment = try await services.comments.addComment(postId: postId, text: text)
                 comments.insert(comment, at: 0)
-            } catch {}
+            } catch {
+                postError = error.localizedDescription
+                // Restore the text so the user can retry without retyping.
+                newCommentText = text
+            }
         }
     }
 }

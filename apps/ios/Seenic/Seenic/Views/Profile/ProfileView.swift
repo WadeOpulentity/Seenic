@@ -248,21 +248,7 @@ struct ProfileView: View {
                                             Color.clear
                                                 .aspectRatio(1, contentMode: .fit)
                                                 .overlay {
-                                                    AsyncImage(url: post.imageURL) { phase in
-                                                        switch phase {
-                                                        case .success(let image):
-                                                            image
-                                                                .resizable()
-                                                                .aspectRatio(contentMode: .fill)
-                                                        case .failure:
-                                                            SeenicColor.gridDark
-                                                        case .empty:
-                                                            SeenicColor.gridDark
-                                                                .overlay(ProgressView().tint(.white))
-                                                        @unknown default:
-                                                            SeenicColor.gridDark
-                                                        }
-                                                    }
+                                                    ScenicImage(url: post.imageURL, variant: .thumb)
                                                 }
                                                 .clipped()
                                                 .overlay(alignment: .topTrailing) {

@@ -17,6 +17,9 @@ final class FeedState {
     // Track like/save state by post ID
     var likedPostIds: Set<String> = []
     var savedPostIds: Set<String> = []
+    // Per-post optimistic delta against the server-provided likeCount.
+    // +1 when user liked since fetch, -1 when unliked, 0 otherwise. Resets on reload.
+    var likeDeltaByPostId: [String: Int] = [:]
 
     private var postService: PostServiceProtocol
 
@@ -29,8 +32,14 @@ final class FeedState {
         error = nil
         currentExplorePage = 0
         do {
-            explorePosts = try await postService.fetchExploreFeed(page: 0, limit: pageSize)
+            let service = postService
+            let size = pageSize
+            explorePosts = try await withTimeout(seconds: 15) {
+                try await service.fetchExploreFeed(page: 0, limit: size)
+            }
             hasMoreExplore = explorePosts.count >= pageSize
+        } catch is TimeoutError {
+            self.error = "Couldn't load. Tap to retry."
         } catch {
             self.error = error.localizedDescription
         }
@@ -54,8 +63,14 @@ final class FeedState {
         error = nil
         currentFriendsPage = 0
         do {
-            friendsPosts = try await postService.fetchFriendsFeed(page: 0, limit: pageSize)
+            let service = postService
+            let size = pageSize
+            friendsPosts = try await withTimeout(seconds: 15) {
+                try await service.fetchFriendsFeed(page: 0, limit: size)
+            }
             hasMoreFriends = friendsPosts.count >= pageSize
+        } catch is TimeoutError {
+            self.error = "Couldn't load. Tap to retry."
         } catch {
             self.error = error.localizedDescription
         }
@@ -78,17 +93,24 @@ final class FeedState {
         do {
             likedPostIds = try await postService.fetchLikedPostIds()
             savedPostIds = try await postService.fetchSavedPostIds()
+            likeDeltaByPostId.removeAll()
         } catch {}
     }
 
     func toggleLike(postId: String) {
         if likedPostIds.contains(postId) {
             likedPostIds.remove(postId)
+            likeDeltaByPostId[postId, default: 0] -= 1
             Task { try? await postService.unlikePost(id: postId) }
         } else {
             likedPostIds.insert(postId)
+            likeDeltaByPostId[postId, default: 0] += 1
             Task { try? await postService.likePost(id: postId) }
         }
+    }
+
+    func displayedLikeCount(for post: Post) -> Int {
+        max(0, post.likeCount + (likeDeltaByPostId[post.id] ?? 0))
     }
 
     func toggleSave(postId: String) {

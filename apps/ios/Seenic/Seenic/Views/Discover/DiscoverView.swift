@@ -179,16 +179,7 @@ struct DiscoverView: View {
                                 .fill(SeenicColor.mist)
                                 .frame(width: 200, height: 240)
                                 .overlay {
-                                    AsyncImage(url: post.imageURL) { phase in
-                                        switch phase {
-                                        case .success(let image):
-                                            image.resizable().aspectRatio(contentMode: .fill)
-                                        case .failure, .empty:
-                                            SeenicColor.mist
-                                        @unknown default:
-                                            SeenicColor.mist
-                                        }
-                                    }
+                                    ScenicImage(url: post.imageURL, variant: .thumb)
                                 }
                                 .clipped()
                                 .clipShape(RoundedRectangle(cornerRadius: SeenicRadius.md))
@@ -304,16 +295,7 @@ struct DiscoverView: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: height)
                     .overlay {
-                        AsyncImage(url: post.imageURL) { phase in
-                            switch phase {
-                            case .success(let image):
-                                image.resizable().aspectRatio(contentMode: .fill)
-                            case .failure, .empty:
-                                SeenicColor.mist
-                            @unknown default:
-                                SeenicColor.mist
-                            }
-                        }
+                        ScenicImage(url: post.imageURL, variant: .thumb)
                     }
                     .clipped()
                     .clipShape(RoundedRectangle(cornerRadius: SeenicRadius.md))
@@ -371,18 +353,9 @@ struct DiscoverView: View {
 
     private func searchResultRow(_ post: Post) -> some View {
         HStack(spacing: 14) {
-            AsyncImage(url: post.imageURL) { phase in
-                switch phase {
-                case .success(let image):
-                    image.resizable().aspectRatio(contentMode: .fill)
-                case .failure, .empty:
-                    SeenicColor.mist
-                @unknown default:
-                    SeenicColor.mist
-                }
-            }
-            .frame(width: 56, height: 56)
-            .clipShape(RoundedRectangle(cornerRadius: SeenicRadius.sm))
+            ScenicImage(url: post.imageURL, variant: .thumb)
+                .frame(width: 56, height: 56)
+                .clipShape(RoundedRectangle(cornerRadius: SeenicRadius.sm))
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(post.title)

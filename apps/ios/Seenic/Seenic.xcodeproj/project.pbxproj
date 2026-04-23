@@ -12,6 +12,8 @@
 		89C4A0F12CA5D3E7B8F60032 /* Post.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89C4A0F12CA5D3E7B8F60012 /* Post.swift */; };
 		89C4A0F12CA5D3E7B8F60037 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 89C4A0F12CA5D3E7B8F60020 /* Assets.xcassets */; };
 		89C4A0F12CA5D3E7B8F60038 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 89C4A0F12CA5D3E7B8F60021 /* Preview Assets.xcassets */; };
+		BD4FC83A2F9AA2EB0035E934 /* Nuke in Frameworks */ = {isa = PBXBuildFile; productRef = BD4FC8392F9AA2EB0035E934 /* Nuke */; };
+		BD4FC83C2F9AA2EB0035E934 /* NukeUI in Frameworks */ = {isa = PBXBuildFile; productRef = BD4FC83B2F9AA2EB0035E934 /* NukeUI */; };
 		SE00000000000000001001 /* SeenicTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE00000000000000000001 /* SeenicTheme.swift */; };
 		SE00000000000000001002 /* User.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE00000000000000000002 /* User.swift */; };
 		SE00000000000000001003 /* Comment.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE00000000000000000003 /* Comment.swift */; };
@@ -54,12 +56,11 @@
 		SE0000000000000000102A /* AvatarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE0000000000000000002A /* AvatarView.swift */; };
 		SE0000000000000000102B /* LoadingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE0000000000000000002B /* LoadingView.swift */; };
 		SE0000000000000000102C /* EmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE0000000000000000002C /* EmptyStateView.swift */; };
+		SE000000000000000010F1 /* ScenicImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE000000000000000000F1 /* ScenicImage.swift */; };
+		SE000000000000000010F2 /* AsyncTimeout.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE000000000000000000F2 /* AsyncTimeout.swift */; };
 		SE0000000000000000102D /* CreatePostState.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE0000000000000000002D /* CreatePostState.swift */; };
 		SE0000000000000000102E /* CreatePostView.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE0000000000000000002E /* CreatePostView.swift */; };
 		SE0000000000000000102F /* LocationPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE0000000000000000002F /* LocationPickerView.swift */; };
-		SE0000000000000000103A /* FriendsListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE0000000000000000003A /* FriendsListView.swift */; };
-		SE0000000000000000103B /* FriendRequestsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE0000000000000000003B /* FriendRequestsView.swift */; };
-		SE0000000000000000103C /* FindPeopleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE0000000000000000003C /* FindPeopleView.swift */; };
 		SE00000000000000001031 /* RouteSearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE00000000000000000031 /* RouteSearchView.swift */; };
 		SE00000000000000001032 /* NotificationsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE00000000000000000032 /* NotificationsView.swift */; };
 		SE00000000000000001033 /* Notification.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE00000000000000000033 /* Notification.swift */; };
@@ -67,9 +68,11 @@
 		SE00000000000000001035 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE00000000000000000035 /* NotificationService.swift */; };
 		SE00000000000000001036 /* ChallengeService.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE00000000000000000036 /* ChallengeService.swift */; };
 		SE00000000000000001037 /* ChallengeBannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE00000000000000000037 /* ChallengeBannerView.swift */; };
-		SE00000000000000003003 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = SE00000000000000003002 /* Supabase */; };
 		SE00000000000000001038 /* ScenicSwipeCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE00000000000000000038 /* ScenicSwipeCard.swift */; };
 		SE00000000000000001039 /* ScenicSwipeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE00000000000000000039 /* ScenicSwipeView.swift */; };
+		SE0000000000000000103A /* FriendsListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE0000000000000000003A /* FriendsListView.swift */; };
+		SE0000000000000000103B /* FriendRequestsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE0000000000000000003B /* FriendRequestsView.swift */; };
+		SE0000000000000000103C /* FindPeopleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE0000000000000000003C /* FindPeopleView.swift */; };
 		SE0000000000000000103D /* Route.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE0000000000000000003D /* Route.swift */; };
 		SE0000000000000000103E /* RouteService.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE0000000000000000003E /* RouteService.swift */; };
 		SE0000000000000000103F /* NavigationLauncher.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE0000000000000000003F /* NavigationLauncher.swift */; };
@@ -84,6 +87,7 @@
 		SE00000000000000001049 /* CategoryNormalizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE00000000000000000049 /* CategoryNormalizer.swift */; };
 		SE0000000000000000104A /* RouteActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE0000000000000000004A /* RouteActions.swift */; };
 		SE0000000000000000104C /* WraparoundProgressBorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE0000000000000000004C /* WraparoundProgressBorder.swift */; };
+		SE00000000000000003003 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = SE00000000000000003002 /* Supabase */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -135,12 +139,11 @@
 		SE0000000000000000002A /* AvatarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvatarView.swift; sourceTree = "<group>"; };
 		SE0000000000000000002B /* LoadingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoadingView.swift; sourceTree = "<group>"; };
 		SE0000000000000000002C /* EmptyStateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyStateView.swift; sourceTree = "<group>"; };
+		SE000000000000000000F1 /* ScenicImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScenicImage.swift; sourceTree = "<group>"; };
+		SE000000000000000000F2 /* AsyncTimeout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AsyncTimeout.swift; sourceTree = "<group>"; };
 		SE0000000000000000002D /* CreatePostState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatePostState.swift; sourceTree = "<group>"; };
 		SE0000000000000000002E /* CreatePostView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatePostView.swift; sourceTree = "<group>"; };
 		SE0000000000000000002F /* LocationPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationPickerView.swift; sourceTree = "<group>"; };
-		SE0000000000000000003A /* FriendsListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendsListView.swift; sourceTree = "<group>"; };
-		SE0000000000000000003B /* FriendRequestsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendRequestsView.swift; sourceTree = "<group>"; };
-		SE0000000000000000003C /* FindPeopleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FindPeopleView.swift; sourceTree = "<group>"; };
 		SE00000000000000000031 /* RouteSearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteSearchView.swift; sourceTree = "<group>"; };
 		SE00000000000000000032 /* NotificationsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationsView.swift; sourceTree = "<group>"; };
 		SE00000000000000000033 /* Notification.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notification.swift; sourceTree = "<group>"; };
@@ -150,6 +153,9 @@
 		SE00000000000000000037 /* ChallengeBannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChallengeBannerView.swift; sourceTree = "<group>"; };
 		SE00000000000000000038 /* ScenicSwipeCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScenicSwipeCard.swift; sourceTree = "<group>"; };
 		SE00000000000000000039 /* ScenicSwipeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScenicSwipeView.swift; sourceTree = "<group>"; };
+		SE0000000000000000003A /* FriendsListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendsListView.swift; sourceTree = "<group>"; };
+		SE0000000000000000003B /* FriendRequestsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendRequestsView.swift; sourceTree = "<group>"; };
+		SE0000000000000000003C /* FindPeopleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FindPeopleView.swift; sourceTree = "<group>"; };
 		SE0000000000000000003D /* Route.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Route.swift; sourceTree = "<group>"; };
 		SE0000000000000000003E /* RouteService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteService.swift; sourceTree = "<group>"; };
 		SE0000000000000000003F /* NavigationLauncher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationLauncher.swift; sourceTree = "<group>"; };
@@ -171,7 +177,9 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				BD4FC83C2F9AA2EB0035E934 /* NukeUI in Frameworks */,
 				SE00000000000000003003 /* Supabase in Frameworks */,
+				BD4FC83A2F9AA2EB0035E934 /* Nuke in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -399,6 +407,8 @@
 				SE0000000000000000002A /* AvatarView.swift */,
 				SE0000000000000000002B /* LoadingView.swift */,
 				SE0000000000000000002C /* EmptyStateView.swift */,
+				SE000000000000000000F1 /* ScenicImage.swift */,
+				SE000000000000000000F2 /* AsyncTimeout.swift */,
 				SE0000000000000000004A /* RouteActions.swift */,
 			);
 			path = Shared;
@@ -447,6 +457,8 @@
 			name = Seenic;
 			packageProductDependencies = (
 				SE00000000000000003002 /* Supabase */,
+				BD4FC8392F9AA2EB0035E934 /* Nuke */,
+				BD4FC83B2F9AA2EB0035E934 /* NukeUI */,
 			);
 			productName = Seenic;
 			productReference = 89C4A0F12CA5D3E7B8F60001 /* Seenic.app */;
@@ -478,6 +490,7 @@
 			mainGroup = 89C4A0F12CA5D3E7B8F60040;
 			packageReferences = (
 				SE00000000000000003001 /* XCRemoteSwiftPackageReference "supabase-swift" */,
+				BD4FC8382F9AA2EB0035E934 /* XCRemoteSwiftPackageReference "Nuke" */,
 			);
 			productRefGroup = 89C4A0F12CA5D3E7B8F60044 /* Products */;
 			projectDirPath = "";
@@ -550,6 +563,8 @@
 				SE0000000000000000102A /* AvatarView.swift in Sources */,
 				SE0000000000000000102B /* LoadingView.swift in Sources */,
 				SE0000000000000000102C /* EmptyStateView.swift in Sources */,
+				SE000000000000000010F1 /* ScenicImage.swift in Sources */,
+				SE000000000000000010F2 /* AsyncTimeout.swift in Sources */,
 				SE0000000000000000102D /* CreatePostState.swift in Sources */,
 				SE0000000000000000102E /* CreatePostView.swift in Sources */,
 				SE0000000000000000102F /* LocationPickerView.swift in Sources */,
@@ -716,14 +731,14 @@
 				DEVELOPMENT_TEAM = QKY7K3VVN5;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationQueriesSchemes = "comgooglemaps googlemaps";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Seenic uses your camera to capture scenic views.";
+				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "While a route is active, Seenic uses your location in the background to auto check-off scenic stops as you pass them. We only track during active routes.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Seenic uses your location to find places nearby and along your route.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Seenic needs access to your photos to share scenic views.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
-				INFOPLIST_KEY_NSCameraUsageDescription = "Seenic uses your camera to capture scenic views.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Seenic uses your location to find places nearby and along your route.";
-				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "While a route is active, Seenic uses your location in the background to auto check-off scenic stops as you pass them. We only track during active routes.";
-				INFOPLIST_KEY_LSApplicationQueriesSchemes = "comgooglemaps googlemaps";
-				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Seenic needs access to your photos to share scenic views.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
@@ -754,14 +769,14 @@
 				DEVELOPMENT_TEAM = QKY7K3VVN5;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationQueriesSchemes = "comgooglemaps googlemaps";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Seenic uses your camera to capture scenic views.";
+				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "While a route is active, Seenic uses your location in the background to auto check-off scenic stops as you pass them. We only track during active routes.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Seenic uses your location to find places nearby and along your route.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Seenic needs access to your photos to share scenic views.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
-				INFOPLIST_KEY_NSCameraUsageDescription = "Seenic uses your camera to capture scenic views.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Seenic uses your location to find places nearby and along your route.";
-				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "While a route is active, Seenic uses your location in the background to auto check-off scenic stops as you pass them. We only track during active routes.";
-				INFOPLIST_KEY_LSApplicationQueriesSchemes = "comgooglemaps googlemaps";
-				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Seenic needs access to your photos to share scenic views.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
@@ -804,6 +819,14 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		BD4FC8382F9AA2EB0035E934 /* XCRemoteSwiftPackageReference "Nuke" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/kean/Nuke";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 13.0.2;
+			};
+		};
 		SE00000000000000003001 /* XCRemoteSwiftPackageReference "supabase-swift" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/supabase/supabase-swift.git";
@@ -815,6 +838,16 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		BD4FC8392F9AA2EB0035E934 /* Nuke */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = BD4FC8382F9AA2EB0035E934 /* XCRemoteSwiftPackageReference "Nuke" */;
+			productName = Nuke;
+		};
+		BD4FC83B2F9AA2EB0035E934 /* NukeUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = BD4FC8382F9AA2EB0035E934 /* XCRemoteSwiftPackageReference "Nuke" */;
+			productName = NukeUI;
+		};
 		SE00000000000000003002 /* Supabase */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = SE00000000000000003001 /* XCRemoteSwiftPackageReference "supabase-swift" */;

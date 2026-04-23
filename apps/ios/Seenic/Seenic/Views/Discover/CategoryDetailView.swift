@@ -164,16 +164,7 @@ struct CategoryDetailView: View {
                         .frame(maxWidth: .infinity)
                         .frame(height: 170)
                         .overlay {
-                            AsyncImage(url: post.imageURL) { phase in
-                                switch phase {
-                                case .success(let image):
-                                    image.resizable().aspectRatio(contentMode: .fill)
-                                case .failure, .empty:
-                                    SeenicColor.mist
-                                @unknown default:
-                                    SeenicColor.mist
-                                }
-                            }
+                            ScenicImage(url: post.imageURL, variant: .thumb)
                         }
                         .clipped()
                         .clipShape(RoundedRectangle(cornerRadius: SeenicRadius.md))

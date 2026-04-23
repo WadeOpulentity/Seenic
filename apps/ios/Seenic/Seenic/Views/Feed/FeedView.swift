@@ -3,6 +3,7 @@ import SwiftUI
 struct FeedView: View {
     let posts: [Post]
     var onLoadMore: (() async -> Void)? = nil
+    var onRefresh: (() async -> Void)? = nil
 
     var body: some View {
         ScrollView(.vertical) {
@@ -24,7 +25,7 @@ struct FeedView: View {
         .ignoresSafeArea()
         .background(.black)
         .refreshable {
-            // Pull-to-refresh handled by parent
+            await onRefresh?()
         }
     }
 }

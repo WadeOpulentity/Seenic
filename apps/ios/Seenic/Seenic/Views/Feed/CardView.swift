@@ -47,25 +47,10 @@ struct CardView: View {
 
     private func frontSide(size: CGSize) -> some View {
         ZStack(alignment: .bottom) {
-            // Image
-            AsyncImage(url: post.imageURL) { phase in
-                switch phase {
-                case .success(let image):
-                    image
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
-                        .frame(width: size.width, height: size.height)
-                        .clipped()
-                case .failure:
-                    SeenicColor.cardDark
-                case .empty:
-                    SeenicColor.cardDark
-                        .overlay(ProgressView().tint(.white.opacity(0.4)))
-                @unknown default:
-                    SeenicColor.cardDark
-                }
-            }
-            .frame(width: size.width, height: size.height)
+            // Image — full-resolution, high priority. Cached by Nuke.
+            ScenicImage(url: post.imageURL, variant: .full)
+                .frame(width: size.width, height: size.height)
+                .clipped()
 
             // Bottom gradient
             LinearGradient(
@@ -133,9 +118,11 @@ struct CardView: View {
                                 .font(.system(size: 26))
                                 .foregroundStyle(isLiked ? .red : .white)
                                 .scaleEffect(isLiked ? 1.1 : 1.0)
-                            Text("\(post.likeCount)")
+                            Text("\(feedState.displayedLikeCount(for: post))")
                                 .font(SeenicFont.body(10))
                                 .foregroundStyle(.white.opacity(0.5))
+                                .contentTransition(.numericText())
+                                .animation(.snappy, value: feedState.displayedLikeCount(for: post))
                         }
                     }
                     .sensoryFeedback(.impact(weight: .medium), trigger: isLiked)
@@ -185,20 +172,12 @@ struct CardView: View {
 
     private func backSide(size: CGSize) -> some View {
         ZStack {
-            // Blurred background
-            AsyncImage(url: post.imageURL) { phase in
-                if case .success(let image) = phase {
-                    image
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
-                        .frame(width: size.width, height: size.height)
-                        .clipped()
-                        .blur(radius: 50)
-                        .scaleEffect(1.3)
-                }
-            }
-            .frame(width: size.width, height: size.height)
-            .clipped()
+            // Blurred background — reuses the cached full image from the front side.
+            ScenicImage(url: post.imageURL, variant: .full)
+                .frame(width: size.width, height: size.height)
+                .clipped()
+                .blur(radius: 50)
+                .scaleEffect(1.3)
 
             Color.black.opacity(0.65)
                 .frame(width: size.width, height: size.height)
