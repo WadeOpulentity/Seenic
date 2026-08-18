@@ -28,16 +28,7 @@ struct CardDetailView: View {
                         .frame(maxWidth: .infinity)
                         .frame(height: 300)
                         .overlay {
-                            AsyncImage(url: post.imageURL) { phase in
-                                switch phase {
-                                case .success(let image):
-                                    image.resizable().aspectRatio(contentMode: .fill)
-                                case .failure, .empty:
-                                    SeenicColor.cardDark
-                                @unknown default:
-                                    SeenicColor.cardDark
-                                }
-                            }
+                            ScenicImage(url: post.imageURL, variant: .full)
                         }
                         .clipped()
                         .clipShape(RoundedRectangle(cornerRadius: SeenicRadius.md))

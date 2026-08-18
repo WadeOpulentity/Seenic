@@ -10,23 +10,10 @@ struct PlaceDetailSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     // Image
-                    AsyncImage(url: post.imageURL) { phase in
-                        switch phase {
-                        case .success(let image):
-                            image
-                                .resizable()
-                                .aspectRatio(contentMode: .fill)
-                                .frame(height: 220)
-                                .clipped()
-                        case .failure, .empty:
-                            SeenicColor.mist
-                                .frame(height: 220)
-                        @unknown default:
-                            SeenicColor.mist
-                                .frame(height: 220)
-                        }
-                    }
-                    .clipShape(RoundedRectangle(cornerRadius: SeenicRadius.lg))
+                    ScenicImage(url: post.imageURL, variant: .full)
+                        .frame(height: 220)
+                        .clipped()
+                        .clipShape(RoundedRectangle(cornerRadius: SeenicRadius.lg))
 
                     VStack(alignment: .leading, spacing: 12) {
                         // Category

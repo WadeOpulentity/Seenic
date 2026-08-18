@@ -860,16 +860,7 @@ struct MustSeeCorridorSheet: View {
             if isSelected { selected.remove(post.id) } else { selected.insert(post.id) }
         } label: {
             HStack(spacing: 12) {
-                AsyncImage(url: post.imageURL) { phase in
-                    switch phase {
-                    case .success(let image):
-                        image.resizable().aspectRatio(contentMode: .fill)
-                    case .failure, .empty:
-                        SeenicColor.mist
-                    @unknown default:
-                        SeenicColor.mist
-                    }
-                }
+                ScenicImage(url: post.imageURL, variant: .thumb)
                 .frame(width: 56, height: 56)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
 

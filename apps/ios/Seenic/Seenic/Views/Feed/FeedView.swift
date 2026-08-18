@@ -12,6 +12,12 @@ struct FeedView: View {
                     CardView(post: post)
                         .containerRelativeFrame([.horizontal, .vertical])
                         .onAppear {
+                            // Warm the cache for the next few cards so swiping
+                            // never waits on the network.
+                            if let idx = posts.firstIndex(where: { $0.id == post.id }) {
+                                let upcoming = posts.dropFirst(idx + 1).prefix(3)
+                                ScenicImagePrefetcher.prefetch(Array(upcoming))
+                            }
                             if post.id == posts.last?.id {
                                 Task { await onLoadMore?() }
                             }

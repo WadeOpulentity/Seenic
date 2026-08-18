@@ -432,16 +432,7 @@ struct SeenicMapView: View {
 
     private func mapCard(_ post: Post) -> some View {
         HStack(spacing: 10) {
-            AsyncImage(url: post.imageURL) { phase in
-                switch phase {
-                case .success(let image):
-                    image.resizable().aspectRatio(contentMode: .fill)
-                case .failure, .empty:
-                    SeenicColor.mist
-                @unknown default:
-                    SeenicColor.mist
-                }
-            }
+            ScenicImage(url: post.imageURL, variant: .thumb)
             .frame(width: 50, height: 50)
             .clipShape(RoundedRectangle(cornerRadius: 8))
 

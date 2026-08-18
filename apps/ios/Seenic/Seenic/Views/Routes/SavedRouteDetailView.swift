@@ -280,12 +280,7 @@ struct SavedRouteDetailView: View {
                 }
             }
 
-            AsyncImage(url: post.imageURL) { phase in
-                switch phase {
-                case .success(let img): img.resizable().aspectRatio(contentMode: .fill)
-                default: SeenicColor.mist
-                }
-            }
+            ScenicImage(url: post.imageURL, variant: .thumb)
             .frame(width: 44, height: 44)
             .clipShape(RoundedRectangle(cornerRadius: 8))
 

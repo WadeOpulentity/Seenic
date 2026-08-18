@@ -8,18 +8,7 @@ struct MapAnnotationView: View {
         Button(action: onTap) {
             VStack(spacing: 0) {
                 // Circular thumbnail
-                AsyncImage(url: post.imageURL) { phase in
-                    switch phase {
-                    case .success(let image):
-                        image
-                            .resizable()
-                            .aspectRatio(contentMode: .fill)
-                    case .failure, .empty:
-                        SeenicColor.mist
-                    @unknown default:
-                        SeenicColor.mist
-                    }
-                }
+                ScenicImage(url: post.imageURL, variant: .thumb)
                 .frame(width: 36, height: 36)
                 .clipShape(Circle())
                 .overlay(

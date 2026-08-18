@@ -16,16 +16,7 @@ struct ClusterBadgeView: View {
     var body: some View {
         Button(action: onTap) {
             ZStack {
-                AsyncImage(url: posts.first?.imageURL) { phase in
-                    switch phase {
-                    case .success(let image):
-                        image.resizable().aspectRatio(contentMode: .fill)
-                    case .failure, .empty:
-                        SeenicColor.mist
-                    @unknown default:
-                        SeenicColor.mist
-                    }
-                }
+                ScenicImage(url: posts.first?.imageURL, variant: .thumb)
                 .frame(width: size, height: size)
                 .clipShape(Circle())
                 .overlay(Circle().fill(.black.opacity(0.35)))

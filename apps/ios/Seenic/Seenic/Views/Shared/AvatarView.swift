@@ -1,4 +1,6 @@
 import SwiftUI
+import NukeUI
+import Nuke
 
 struct AvatarView: View {
     let imageURL: URL?
@@ -7,18 +9,17 @@ struct AvatarView: View {
 
     var body: some View {
         if let url = imageURL {
-            AsyncImage(url: url) { phase in
-                switch phase {
-                case .success(let image):
+            LazyImage(url: url) { state in
+                if let image = state.image {
                     image
                         .resizable()
                         .aspectRatio(contentMode: .fill)
-                case .failure, .empty:
-                    fallbackView
-                @unknown default:
+                } else {
                     fallbackView
                 }
             }
+            .processors([ImageProcessors.Resize(size: CGSize(width: 200, height: 200),
+                                                contentMode: .aspectFill)])
             .frame(width: size, height: size)
             .clipShape(Circle())
         } else {

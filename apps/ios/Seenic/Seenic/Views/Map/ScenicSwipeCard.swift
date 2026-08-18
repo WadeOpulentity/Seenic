@@ -19,22 +19,12 @@ struct ScenicSwipeCard: View {
         GeometryReader { geo in
             ZStack(alignment: .bottom) {
                 // Full-bleed image
-                AsyncImage(url: post.imageURL) { phase in
-                    switch phase {
-                    case .success(let image):
-                        image
-                            .resizable()
-                            .aspectRatio(contentMode: .fill)
-                            .frame(width: geo.size.width, height: geo.size.height)
-                            .clipped()
-                    case .failure, .empty:
-                        SeenicColor.cardDark
-                            .overlay(ProgressView().tint(.white.opacity(0.4)))
-                    @unknown default:
-                        SeenicColor.cardDark
-                    }
+                ZStack {
+                    SeenicColor.cardDark
+                    ScenicImage(url: post.imageURL, variant: .full)
                 }
                 .frame(width: geo.size.width, height: geo.size.height)
+                .clipped()
 
                 // Bottom gradient
                 LinearGradient(

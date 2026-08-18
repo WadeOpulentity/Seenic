@@ -1,4 +1,6 @@
 import Foundation
+import ImageIO
+import UIKit
 import Supabase
 
 // MARK: - Post Service Protocol
@@ -27,6 +29,18 @@ protocol PostServiceProtocol {
 final class SupabasePostService: PostServiceProtocol {
     private let client = SupabaseClientManager.shared.client
     private let postSelect = "*, author:profiles!author_id(username, display_name, avatar_url)"
+
+    /// ImageIO-based downscale (no full decode of the original) to ~800px.
+    static func makeThumbnail(from data: Data, maxDimension: CGFloat = 800) -> Data? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxDimension,
+        ]
+        guard let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+        return UIImage(cgImage: cgImage).jpegData(compressionQuality: 0.75)
+    }
 
     func fetchExploreFeed(page: Int, limit: Int) async throws -> [Post] {
         let from = page * limit
@@ -116,13 +130,23 @@ final class SupabasePostService: PostServiceProtocol {
                     categoryIcon: String?, imageData: Data) async throws -> Post {
         let userId = try await client.auth.session.user.id.uuidString
 
-        // Upload image
-        let fileName = "\(userId)/\(UUID().uuidString).jpg"
+        // Upload image + a downscaled thumb alongside it. The grid/map UIs
+        // request "<name>_thumb.jpg" first, so this keeps scrolling fast.
+        let baseName = UUID().uuidString
+        let fileName = "\(userId)/\(baseName).jpg"
         try await client.storage.from("posts").upload(
             fileName,
             data: imageData,
             options: .init(contentType: "image/jpeg")
         )
+        if let thumbData = Self.makeThumbnail(from: imageData) {
+            // Non-fatal: viewers fall back to the original if the thumb is missing.
+            try? await client.storage.from("posts").upload(
+                "\(userId)/\(baseName)_thumb.jpg",
+                data: thumbData,
+                options: .init(contentType: "image/jpeg")
+            )
+        }
         let imageURL = try client.storage.from("posts").getPublicURL(path: fileName)
 
         // Insert post

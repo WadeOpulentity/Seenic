@@ -57,17 +57,9 @@ struct CategoryGridView: View {
 
     private func categoryTile(_ category: DiscoverCategory) -> some View {
         ZStack {
-            AsyncImage(url: category.imageURL) { phase in
-                switch phase {
-                case .success(let image):
-                    image
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
-                case .failure, .empty:
-                    category.color.opacity(0.3)
-                @unknown default:
-                    category.color.opacity(0.3)
-                }
+            ZStack {
+                category.color.opacity(0.3)
+                ScenicImage(url: category.imageURL, variant: .thumb)
             }
             .frame(height: 120)
             .clipped()
