@@ -319,8 +319,9 @@ final class SupabaseRouteService: RouteServiceProtocol {
     func savePublicRouteCopy(sourceId: String) async throws -> String {
         // Track the save (bumps save_count via trigger) then duplicate.
         let userId = try await client.auth.session.user.id.uuidString
+        // Upsert so saving the same route twice doesn't fail on the PK.
         try await client.from("route_saves")
-            .insert(["route_id": sourceId, "user_id": userId])
+            .upsert(["route_id": sourceId, "user_id": userId])
             .execute()
         return try await duplicateRoute(sourceId: sourceId, newName: nil)
     }

@@ -64,6 +64,21 @@ struct SignUpView: View {
                     .padding(.horizontal, 32)
                     .padding(.top, 20)
 
+                    // Legal agreement (required for UGC apps)
+                    (
+                        Text("By creating an account you agree to our ")
+                        + Text("[Terms of Service](https://seenicapp.com/terms)").underline()
+                        + Text(" and ")
+                        + Text("[Privacy Policy](https://seenicapp.com/privacy)").underline()
+                        + Text(".")
+                    )
+                    .font(SeenicFont.body(12))
+                    .tint(SeenicColor.golden)
+                    .foregroundStyle(SeenicColor.textMuted)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 40)
+                    .padding(.top, 12)
+
                     // Divider
                     HStack {
                         Rectangle()

@@ -10,6 +10,10 @@ struct SignInView: View {
     @State private var password = ""
     @State private var appear = false
     @State private var validationError: String?
+    @State private var showResetSheet = false
+    @State private var resetEmail = ""
+    @State private var resetSent = false
+    @Environment(\.services) private var services
 
     var body: some View {
         ZStack {
@@ -74,6 +78,17 @@ struct SignInView: View {
                                 .foregroundStyle(.red)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
+
+                        Button {
+                            resetEmail = email
+                            resetSent = false
+                            showResetSheet = true
+                        } label: {
+                            Text("Forgot password?")
+                                .font(SeenicFont.body(13, weight: .medium))
+                                .foregroundStyle(SeenicColor.golden)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .trailing)
                     }
                     .padding(.horizontal, 32)
 
@@ -148,6 +163,29 @@ struct SignInView: View {
             withAnimation(.easeOut(duration: 0.6)) {
                 appear = true
             }
+        }
+        .alert(resetSent ? "Email Sent" : "Reset Password", isPresented: $showResetSheet) {
+            if resetSent {
+                Button("OK", role: .cancel) {}
+            } else {
+                TextField("Email", text: $resetEmail)
+                    .textInputAutocapitalization(.never)
+                    .keyboardType(.emailAddress)
+                Button("Send Reset Link") {
+                    let target = resetEmail.trimmingCharacters(in: .whitespaces)
+                    guard target.contains("@") else { return }
+                    Task {
+                        try? await services.auth.resetPassword(email: target)
+                        resetSent = true
+                        showResetSheet = true
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            }
+        } message: {
+            Text(resetSent
+                 ? "If an account exists for that email, a password reset link is on its way."
+                 : "Enter the email for your account and we'll send a reset link.")
         }
     }
 

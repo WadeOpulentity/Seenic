@@ -8,7 +8,10 @@ struct CommentsView: View {
     @State private var isLoading = true
     @State private var loadError: String?
     @State private var postError: String?
+    @State private var reportedComment: Comment?
+    @State private var commentToBlock: Comment?
     @Environment(\.services) private var services
+    @Environment(\.appState) private var appState
 
     var body: some View {
         VStack(spacing: 0) {
@@ -67,7 +70,15 @@ struct CommentsView: View {
                 ScrollView {
                     LazyVStack(spacing: 0) {
                         ForEach(comments) { comment in
-                            CommentRowView(comment: comment)
+                            if comment.authorId == appState.currentUser?.id {
+                                CommentRowView(comment: comment)
+                            } else {
+                                CommentRowView(
+                                    comment: comment,
+                                    onReport: { reportedComment = comment },
+                                    onBlockAuthor: { commentToBlock = comment }
+                                )
+                            }
                         }
                     }
                     .padding(.top, 8)
@@ -118,13 +129,39 @@ struct CommentsView: View {
         .task {
             await loadComments()
         }
+        .sheet(item: $reportedComment) { comment in
+            ReportSheet(target: .comment(id: comment.id))
+        }
+        .confirmationDialog(
+            "Block @\(commentToBlock?.authorUsername ?? "")?",
+            isPresented: .init(
+                get: { commentToBlock != nil },
+                set: { if !$0 { commentToBlock = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button("Block", role: .destructive) {
+                if let target = commentToBlock {
+                    Task {
+                        try? await services.moderation.blockUser(id: target.authorId)
+                        comments.removeAll { $0.authorId == target.authorId }
+                    }
+                }
+                commentToBlock = nil
+            }
+            Button("Cancel", role: .cancel) { commentToBlock = nil }
+        } message: {
+            Text("You won't see their posts or comments anymore.")
+        }
     }
 
     private func loadComments() async {
         isLoading = true
         loadError = nil
         do {
-            comments = try await services.comments.fetchComments(postId: postId)
+            let fetched = try await services.comments.fetchComments(postId: postId)
+            let blocked = BlockListStore.shared.blockedUserIds
+            comments = blocked.isEmpty ? fetched : fetched.filter { !blocked.contains($0.authorId) }
         } catch {
             loadError = error.localizedDescription
         }

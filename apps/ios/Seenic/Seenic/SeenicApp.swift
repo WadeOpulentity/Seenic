@@ -84,6 +84,7 @@ struct SeenicApp: App {
                 case .main:
                     MainTabView()
                         .transition(.opacity)
+                        .task { await BlockListStore.shared.refresh() }
                 }
             }
             .animation(.easeInOut(duration: 0.6), value: appState.flowState)

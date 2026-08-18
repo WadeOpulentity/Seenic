@@ -2,6 +2,8 @@ import SwiftUI
 
 struct CommentRowView: View {
     let comment: Comment
+    var onReport: (() -> Void)? = nil
+    var onBlockAuthor: (() -> Void)? = nil
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -31,5 +33,22 @@ struct CommentRowView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
+        .contentShape(Rectangle())
+        .contextMenu {
+            if let onReport {
+                Button(role: .destructive) {
+                    onReport()
+                } label: {
+                    Label("Report Comment", systemImage: "flag")
+                }
+            }
+            if let onBlockAuthor {
+                Button(role: .destructive) {
+                    onBlockAuthor()
+                } label: {
+                    Label("Block @\(comment.authorUsername)", systemImage: "hand.raised")
+                }
+            }
+        }
     }
 }

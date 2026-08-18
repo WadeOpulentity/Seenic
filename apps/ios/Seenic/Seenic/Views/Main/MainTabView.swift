@@ -37,6 +37,16 @@ struct MainTabView: View {
     }
 
     var body: some View {
+        ZStack(alignment: .bottom) {
+            tabs
+
+            // Floating active-route bar hovers above the tab bar.
+            ActiveRouteBarView()
+                .padding(.bottom, 56)
+        }
+    }
+
+    private var tabs: some View {
         TabView(selection: $selectedTab) {
             FeedContainerView()
                 .tabItem {

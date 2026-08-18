@@ -87,6 +87,11 @@
 		SE00000000000000001049 /* CategoryNormalizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE00000000000000000049 /* CategoryNormalizer.swift */; };
 		SE0000000000000000104A /* RouteActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE0000000000000000004A /* RouteActions.swift */; };
 		SE0000000000000000104C /* WraparoundProgressBorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE0000000000000000004C /* WraparoundProgressBorder.swift */; };
+		SE0000000000000000104D /* ModerationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE0000000000000000004D /* ModerationService.swift */; };
+		SE0000000000000000104E /* ReportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE0000000000000000004E /* ReportSheet.swift */; };
+		SE0000000000000000104F /* BlockedUsersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE0000000000000000004F /* BlockedUsersView.swift */; };
+		SE00000000000000001050 /* ActiveRouteBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE00000000000000000050 /* ActiveRouteBarView.swift */; };
+		SE00000000000000001051 /* EditStopsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = SE00000000000000000051 /* EditStopsSheet.swift */; };
 		SE00000000000000003003 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = SE00000000000000003002 /* Supabase */; };
 /* End PBXBuildFile section */
 
@@ -170,6 +175,11 @@
 		SE00000000000000000049 /* CategoryNormalizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryNormalizer.swift; sourceTree = "<group>"; };
 		SE0000000000000000004A /* RouteActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteActions.swift; sourceTree = "<group>"; };
 		SE0000000000000000004C /* WraparoundProgressBorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WraparoundProgressBorder.swift; sourceTree = "<group>"; };
+		SE0000000000000000004D /* ModerationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModerationService.swift; sourceTree = "<group>"; };
+		SE0000000000000000004E /* ReportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReportSheet.swift; sourceTree = "<group>"; };
+		SE0000000000000000004F /* BlockedUsersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlockedUsersView.swift; sourceTree = "<group>"; };
+		SE00000000000000000050 /* ActiveRouteBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActiveRouteBarView.swift; sourceTree = "<group>"; };
+		SE00000000000000000051 /* EditStopsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditStopsSheet.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -289,6 +299,7 @@
 				SE00000000000000000040 /* ActiveRouteStore.swift */,
 				SE00000000000000000041 /* RouteTrackingManager.swift */,
 				SE00000000000000000045 /* RouteCorridorBuilder.swift */,
+				SE0000000000000000004D /* ModerationService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -396,6 +407,7 @@
 			children = (
 				SE00000000000000000027 /* SettingsView.swift */,
 				SE00000000000000000028 /* AboutView.swift */,
+				SE0000000000000000004F /* BlockedUsersView.swift */,
 			);
 			path = Settings;
 			sourceTree = "<group>";
@@ -410,6 +422,7 @@
 				SE000000000000000000F1 /* ScenicImage.swift */,
 				SE000000000000000000F2 /* AsyncTimeout.swift */,
 				SE0000000000000000004A /* RouteActions.swift */,
+				SE0000000000000000004E /* ReportSheet.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -435,6 +448,8 @@
 			isa = PBXGroup;
 			children = (
 				SE00000000000000000042 /* SavedRouteDetailView.swift */,
+				SE00000000000000000050 /* ActiveRouteBarView.swift */,
+				SE00000000000000000051 /* EditStopsSheet.swift */,
 			);
 			path = Routes;
 			sourceTree = "<group>";
@@ -553,6 +568,11 @@
 				SE00000000000000001020 /* CategoryGridView.swift in Sources */,
 				SE00000000000000001021 /* CategoryDetailView.swift in Sources */,
 				SE00000000000000001022 /* SeenicMapView.swift in Sources */,
+				SE0000000000000000104D /* ModerationService.swift in Sources */,
+				SE0000000000000000104E /* ReportSheet.swift in Sources */,
+				SE0000000000000000104F /* BlockedUsersView.swift in Sources */,
+				SE00000000000000001050 /* ActiveRouteBarView.swift in Sources */,
+				SE00000000000000001051 /* EditStopsSheet.swift in Sources */,
 				SE00000000000000001023 /* MapAnnotationView.swift in Sources */,
 				SE00000000000000001024 /* PlaceDetailSheet.swift in Sources */,
 				SE00000000000000001025 /* ProfileView.swift in Sources */,

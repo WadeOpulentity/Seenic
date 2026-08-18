@@ -8,6 +8,7 @@ struct SavedRouteDetailView: View {
 
     @Environment(\.services) private var services
     @Environment(\.locationManager) private var locationManager
+    @Environment(\.appState) private var appState
     @Environment(\.dismiss) private var dismissView
 
     @State private var bundle: RouteWithStops?
@@ -20,6 +21,15 @@ struct SavedRouteDetailView: View {
     @State private var showNavAppChooser = false
     @State private var pendingLaunchFromCurrent = true
     @State private var planFromStop: Post? = nil
+    @State private var showEditStops = false
+    @State private var showReportSheet = false
+    @State private var isCopying = false
+    @State private var copiedRouteId: String? = nil
+
+    private var isOwner: Bool {
+        guard let route = bundle?.route else { return false }
+        return route.userId.lowercased() == (appState.currentUser?.id ?? "").lowercased()
+    }
 
     private let store = ActiveRouteStore.shared
     private let tracker = RouteTrackingManager.shared
@@ -49,21 +59,27 @@ struct SavedRouteDetailView: View {
             if let bundle {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
-                        Button {
-                            renameText = bundle.route.name
-                            showRenameAlert = true
-                        } label: { Label("Rename", systemImage: "pencil") }
+                        if isOwner {
+                            Button {
+                                renameText = bundle.route.name
+                                showRenameAlert = true
+                            } label: { Label("Rename", systemImage: "pencil") }
 
-                        Button {
-                            Task { await togglePublic() }
-                        } label: {
-                            Label(bundle.route.isPublic ? "Make Private" : "Make Public",
-                                  systemImage: bundle.route.isPublic ? "lock" : "globe")
+                            Button {
+                                showEditStops = true
+                            } label: { Label("Edit Stops", systemImage: "arrow.up.arrow.down") }
+
+                            Button {
+                                Task { await togglePublic() }
+                            } label: {
+                                Label(bundle.route.isPublic ? "Make Private" : "Make Public",
+                                      systemImage: bundle.route.isPublic ? "lock" : "globe")
+                            }
+
+                            Button {
+                                Task { await duplicate() }
+                            } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
                         }
-
-                        Button {
-                            Task { await duplicate() }
-                        } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
 
                         ShareLink(item: shareString(bundle: bundle)) {
                             Label("Share", systemImage: "square.and.arrow.up")
@@ -71,9 +87,15 @@ struct SavedRouteDetailView: View {
 
                         Divider()
 
-                        Button(role: .destructive) {
-                            showDeleteConfirm = true
-                        } label: { Label("Delete", systemImage: "trash") }
+                        if isOwner {
+                            Button(role: .destructive) {
+                                showDeleteConfirm = true
+                            } label: { Label("Delete", systemImage: "trash") }
+                        } else {
+                            Button(role: .destructive) {
+                                showReportSheet = true
+                            } label: { Label("Report Route", systemImage: "flag") }
+                        }
                     } label: {
                         Image(systemName: "ellipsis")
                             .font(.system(size: 16, weight: .semibold))
@@ -106,6 +128,20 @@ struct SavedRouteDetailView: View {
         }
         .fullScreenCover(item: $planFromStop) { post in
             RouteSearchView(initialPostStops: [post]) { _, _, _, _ in }
+        }
+        .sheet(isPresented: $showEditStops) {
+            if let bundle {
+                EditStopsSheet(bundle: bundle) { orderedPostIds in
+                    Task {
+                        try? await services.routes.updateStops(routeId: routeId, orderedPostIds: orderedPostIds)
+                        await load()
+                        onChanged?()
+                    }
+                }
+            }
+        }
+        .sheet(isPresented: $showReportSheet) {
+            ReportSheet(target: .route(id: routeId))
         }
         .confirmationDialog("Open in", isPresented: $showNavAppChooser, titleVisibility: .visible) {
             Button("Apple Maps") {
@@ -274,6 +310,68 @@ struct SavedRouteDetailView: View {
 
     @ViewBuilder
     private func actionButtons(bundle: RouteWithStops) -> some View {
+        if isOwner {
+            ownerActionButtons(bundle: bundle)
+        } else {
+            visitorActionButtons(bundle: bundle)
+        }
+    }
+
+    /// Community view: you can't run someone else's route directly — save a copy first.
+    @ViewBuilder
+    private func visitorActionButtons(bundle: RouteWithStops) -> some View {
+        VStack(spacing: 10) {
+            if let copiedRouteId {
+                NavigationLink {
+                    SavedRouteDetailView(routeId: copiedRouteId)
+                } label: {
+                    HStack {
+                        Image(systemName: "checkmark.circle.fill")
+                        Text("Saved — Open My Copy")
+                            .font(SeenicFont.body(17, weight: .semibold))
+                    }
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
+                    .background(
+                        RoundedRectangle(cornerRadius: SeenicRadius.md)
+                            .fill(SeenicColor.sage)
+                    )
+                }
+            } else {
+                Button {
+                    Task { await saveACopy() }
+                } label: {
+                    HStack {
+                        if isCopying {
+                            ProgressView().tint(.white)
+                        } else {
+                            Image(systemName: "square.and.arrow.down")
+                            Text("Save a Copy")
+                                .font(SeenicFont.body(17, weight: .semibold))
+                        }
+                    }
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
+                    .background(
+                        RoundedRectangle(cornerRadius: SeenicRadius.md)
+                            .fill(SeenicColor.goldenGradient)
+                    )
+                }
+                .disabled(isCopying)
+
+                Text("Copies the \(bundle.totalCount) stops into your routes so you can drive it yourself.")
+                    .font(SeenicFont.body(12))
+                    .foregroundStyle(.white.opacity(0.5))
+                    .multilineTextAlignment(.center)
+            }
+        }
+        .padding(.horizontal, 16)
+    }
+
+    @ViewBuilder
+    private func ownerActionButtons(bundle: RouteWithStops) -> some View {
         let hasRemaining = bundle.visitedCount < bundle.totalCount
         VStack(spacing: 10) {
             Button {
@@ -340,6 +438,15 @@ struct SavedRouteDetailView: View {
     private func duplicate() async {
         _ = try? await services.routes.duplicateRoute(sourceId: routeId, newName: nil)
         onChanged?()
+    }
+
+    private func saveACopy() async {
+        isCopying = true
+        if let newId = try? await services.routes.savePublicRouteCopy(sourceId: routeId) {
+            copiedRouteId = newId
+            HapticEngine.success()
+        }
+        isCopying = false
     }
 
     private func deleteRoute() async {

@@ -26,14 +26,33 @@ struct SeenicMapView: View {
     @State private var showSaveRouteSheet = false
     @State private var routeName = ""
     @State private var currentSpan: MKCoordinateSpan = MKCoordinateSpan(latitudeDelta: 35, longitudeDelta: 35)
+    @State private var selectedCategory: String? = nil
+    @State private var viewportTask: Task<Void, Never>? = nil
     @Environment(\.locationManager) private var locationManager
     @Environment(\.services) private var services
     @Environment(\.appState) private var appState
 
+    // Categories surfaced as map filter chips; ids match CategoryNormalizer.
+    private static let filterChips: [(id: String, label: String, icon: String)] = [
+        ("trails", "Trails", "figure.hiking"),
+        ("mountains", "Mountains", "mountain.2"),
+        ("beaches", "Beaches", "water.waves"),
+        ("lakes", "Lakes", "drop"),
+        ("forests", "Forests", "leaf"),
+        ("desert", "Desert", "sun.max"),
+        ("nightsky", "Night Sky", "sparkles"),
+        ("hidden", "Hidden Gems", "eye.slash"),
+    ]
+
     private var displayPosts: [Post] {
+        // Route stops are curated — never filter them away.
         if !routePosts.isEmpty { return routePosts }
-        if showMyPosts { return myPosts }
-        return nearbyPosts
+        let base = showMyPosts ? myPosts : nearbyPosts
+        guard let selectedCategory else { return base }
+        return base.filter { post in
+            guard let label = post.category?.label else { return false }
+            return CategoryNormalizer.matchesClient(label: label, categoryId: selectedCategory)
+        }
     }
 
     private var postsWithCoordinates: [Post] {
@@ -126,6 +145,7 @@ struct SeenicMapView: View {
             .mapControls {}
             .onMapCameraChange(frequency: .onEnd) { ctx in
                 currentSpan = ctx.region.span
+                scheduleViewportLoad(region: ctx.region)
             }
             .ignoresSafeArea()
 
@@ -200,6 +220,39 @@ struct SeenicMapView: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
+
+                // Category filter chips (hidden while a planned route is on screen)
+                if routePosts.isEmpty {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(Self.filterChips, id: \.id) { chip in
+                                let isSelected = selectedCategory == chip.id
+                                Button {
+                                    withAnimation(.easeInOut(duration: 0.2)) {
+                                        selectedCategory = isSelected ? nil : chip.id
+                                    }
+                                    HapticEngine.selection()
+                                } label: {
+                                    HStack(spacing: 5) {
+                                        Image(systemName: chip.icon)
+                                            .font(.system(size: 10, weight: .semibold))
+                                        Text(chip.label)
+                                            .font(SeenicFont.body(12, weight: .medium))
+                                    }
+                                    .foregroundStyle(isSelected ? .white : SeenicColor.dark)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 8)
+                                    .background(
+                                        Capsule().fill(isSelected ? SeenicColor.golden : SeenicColor.bg)
+                                            .shadow(color: .black.opacity(0.12), radius: 5, y: 2)
+                                    )
+                                }
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
+                    }
+                }
 
                 Spacer()
 
@@ -451,9 +504,39 @@ struct SeenicMapView: View {
     private func loadNearbyPosts() async {
         isLoadingPosts = true
         do {
-            nearbyPosts = try await services.posts.fetchExploreFeed(page: 0, limit: 100)
+            nearbyPosts = BlockListStore.shared.filter(
+                try await services.posts.fetchExploreFeed(page: 0, limit: 100)
+            )
         } catch {}
         isLoadingPosts = false
+    }
+
+    /// Debounced viewport loading — when the camera settles on a region small
+    /// enough to be meaningful, swap in the posts inside it (server-side bbox
+    /// query) so dense areas aren't capped by the initial 100-post feed load.
+    private func scheduleViewportLoad(region: MKCoordinateRegion) {
+        guard routePosts.isEmpty, !showMyPosts else { return }
+        // At continental zoom the bbox is effectively "everything" — the
+        // initial feed load already covers it.
+        guard region.span.latitudeDelta < 20 else { return }
+
+        viewportTask?.cancel()
+        let padLat = region.span.latitudeDelta * 0.2
+        let padLng = region.span.longitudeDelta * 0.2
+        let minLat = region.center.latitude - region.span.latitudeDelta / 2 - padLat
+        let maxLat = region.center.latitude + region.span.latitudeDelta / 2 + padLat
+        let minLng = region.center.longitude - region.span.longitudeDelta / 2 - padLng
+        let maxLng = region.center.longitude + region.span.longitudeDelta / 2 + padLng
+
+        viewportTask = Task {
+            try? await Task.sleep(for: .milliseconds(350))
+            guard !Task.isCancelled else { return }
+            guard let posts = try? await services.posts.fetchPostsInViewport(
+                minLat: minLat, minLng: minLng, maxLat: maxLat, maxLng: maxLng, limit: 150
+            ) else { return }
+            guard !Task.isCancelled, routePosts.isEmpty, !showMyPosts else { return }
+            nearbyPosts = BlockListStore.shared.filter(posts)
+        }
     }
 
     private func loadMyPosts() async {

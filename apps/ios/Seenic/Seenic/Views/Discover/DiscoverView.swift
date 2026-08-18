@@ -9,12 +9,30 @@ struct DiscoverView: View {
     @State private var todaysChallenge: Challenge? = nil
     @State private var nearbyPosts: [Post] = []
     @State private var forYouPosts: [Post] = []
-    @State private var communityRoutes: [SavedRoute] = []
+    @State private var trendingRoutes: [SavedRoute] = []
+    @State private var nearbyRoutes: [SavedRoute] = []
+    @State private var friendsRoutes: [SavedRoute] = []
+    @State private var selectedRouteRail: RouteRail = .trending
     @State private var suggestedUsers: [User] = []
     @State private var selectedPost: Post? = nil
 
     @Environment(\.services) private var services
     @Environment(\.locationManager) private var locationManager
+    @Environment(\.appState) private var appState
+
+    enum RouteRail: String, CaseIterable {
+        case trending = "Trending"
+        case nearby = "Nearby"
+        case friends = "Friends"
+    }
+
+    private var communityRoutes: [SavedRoute] {
+        switch selectedRouteRail {
+        case .trending: return trendingRoutes
+        case .nearby: return nearbyRoutes
+        case .friends: return friendsRoutes
+        }
+    }
 
     var body: some View {
         NavigationStack {
@@ -87,9 +105,17 @@ struct DiscoverView: View {
             CategoryGridView()
                 .padding(.horizontal, 16)
 
-            if !communityRoutes.isEmpty {
+            if !(trendingRoutes.isEmpty && nearbyRoutes.isEmpty && friendsRoutes.isEmpty) {
                 sectionHeader("Community Routes", subtitle: "Save-a-copy road trips")
-                communityRoutesRail
+                routeRailPicker
+                if communityRoutes.isEmpty {
+                    Text(emptyRailMessage)
+                        .font(SeenicFont.body(13))
+                        .foregroundStyle(SeenicColor.textMuted)
+                        .padding(.horizontal, 20)
+                } else {
+                    communityRoutesRail
+                }
             }
 
             if !suggestedUsers.isEmpty {
@@ -207,6 +233,37 @@ struct DiscoverView: View {
 
     // MARK: - Community routes rail
 
+    private var emptyRailMessage: String {
+        switch selectedRouteRail {
+        case .trending: return "No trending routes yet — make one public and start the trend."
+        case .nearby: return "No public routes start near you yet."
+        case .friends: return "None of your friends have shared a route yet."
+        }
+    }
+
+    private var routeRailPicker: some View {
+        HStack(spacing: 8) {
+            ForEach(RouteRail.allCases, id: \.self) { rail in
+                let isSelected = selectedRouteRail == rail
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) { selectedRouteRail = rail }
+                    HapticEngine.selection()
+                } label: {
+                    Text(rail.rawValue)
+                        .font(SeenicFont.body(13, weight: .medium))
+                        .foregroundStyle(isSelected ? .white : SeenicColor.textSoft)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 7)
+                        .background(
+                            Capsule().fill(isSelected ? SeenicColor.golden : SeenicColor.bgWarm)
+                        )
+                }
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 20)
+    }
+
     private var communityRoutesRail: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 12) {
@@ -233,12 +290,24 @@ struct DiscoverView: View {
                                 .font(SeenicFont.body(13, weight: .semibold))
                                 .foregroundStyle(SeenicColor.text)
                                 .lineLimit(1)
-                            if let destName = route.destinationName {
-                                Text(destName)
-                                    .font(SeenicFont.body(11))
-                                    .foregroundStyle(SeenicColor.textMuted)
-                                    .lineLimit(1)
+                            HStack(spacing: 8) {
+                                if let destName = route.destinationName {
+                                    Text(destName)
+                                        .lineLimit(1)
+                                }
+                                if route.saveCount > 0 {
+                                    HStack(spacing: 2) {
+                                        Image(systemName: "square.and.arrow.down")
+                                            .font(.system(size: 9))
+                                        Text("\(route.saveCount)")
+                                    }
+                                }
+                                if let meters = route.distanceMeters, meters > 0 {
+                                    Text("\(Int(meters / 1609.34)) mi")
+                                }
                             }
+                            .font(SeenicFont.body(11))
+                            .foregroundStyle(SeenicColor.textMuted)
                         }
                         .frame(width: 220)
                     }
@@ -389,16 +458,33 @@ struct DiscoverView: View {
         async let challengeTask: Challenge? = try? await services.challenges.fetchTodaysChallenge()
         async let nearbyTask: [Post] = loadNearby()
         async let forYouTask: [Post] = loadForYou()
-        async let routesTask: [SavedRoute] = (try? await services.routes.fetchTrendingPublic(sinceDays: 14, limit: 10)) ?? []
+        async let trendingTask: [SavedRoute] = (try? await services.routes.fetchTrendingPublic(sinceDays: 14, limit: 10)) ?? []
+        async let nearbyRoutesTask: [SavedRoute] = loadNearbyRoutes()
+        async let friendsRoutesTask: [SavedRoute] = loadFriendsRoutes()
         async let usersTask: [User] = loadSuggestedUsers()
 
-        let (challenge, nearby, forYou, routes, users) = await (challengeTask, nearbyTask, forYouTask, routesTask, usersTask)
+        let (challenge, nearby, forYou, trending, nearRoutes, friendRoutes, users) =
+            await (challengeTask, nearbyTask, forYouTask, trendingTask, nearbyRoutesTask, friendsRoutesTask, usersTask)
 
         todaysChallenge = challenge
         nearbyPosts = nearby
         forYouPosts = forYou
-        communityRoutes = routes
+        trendingRoutes = trending
+        nearbyRoutes = nearRoutes
+        friendsRoutes = friendRoutes
         suggestedUsers = users
+    }
+
+    private func loadNearbyRoutes() async -> [SavedRoute] {
+        guard let loc = locationManager.lastLocation?.coordinate else { return [] }
+        return (try? await services.routes.fetchNearbyPublic(
+            lat: loc.latitude, lng: loc.longitude, radiusKm: 240, limit: 10
+        )) ?? []
+    }
+
+    private func loadFriendsRoutes() async -> [SavedRoute] {
+        guard let userId = appState.currentUser?.id else { return [] }
+        return (try? await services.routes.fetchFriendsPublic(userId: userId, limit: 10)) ?? []
     }
 
     private func loadNearby() async -> [Post] {

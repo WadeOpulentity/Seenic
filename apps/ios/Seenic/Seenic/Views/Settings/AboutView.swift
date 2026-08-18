@@ -26,9 +26,9 @@ struct AboutView: View {
 
             // Links
             VStack(spacing: 16) {
-                linkRow("Privacy Policy")
-                linkRow("Terms of Service")
-                linkRow("Contact Us")
+                linkRow("Privacy Policy", url: "https://seenicapp.com/privacy")
+                linkRow("Terms of Service", url: "https://seenicapp.com/terms")
+                linkRow("Contact Us", url: "mailto:seenicbusiness@gmail.com")
             }
             .padding(.horizontal, 32)
 
@@ -43,8 +43,12 @@ struct AboutView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func linkRow(_ title: String) -> some View {
-        Button {} label: {
+    private func linkRow(_ title: String, url: String) -> some View {
+        Button {
+            if let destination = URL(string: url) {
+                UIApplication.shared.open(destination)
+            }
+        } label: {
             HStack {
                 Text(title)
                     .font(SeenicFont.body(16))

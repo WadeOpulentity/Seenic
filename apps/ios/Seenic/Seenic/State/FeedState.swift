@@ -34,9 +34,9 @@ final class FeedState {
         do {
             let service = postService
             let size = pageSize
-            explorePosts = try await withTimeout(seconds: 15) {
+            explorePosts = BlockListStore.shared.filter(try await withTimeout(seconds: 15) {
                 try await service.fetchExploreFeed(page: 0, limit: size)
-            }
+            })
             hasMoreExplore = explorePosts.count >= pageSize
         } catch is TimeoutError {
             self.error = "Couldn't load. Tap to retry."
@@ -51,7 +51,7 @@ final class FeedState {
         currentExplorePage += 1
         do {
             let newPosts = try await postService.fetchExploreFeed(page: currentExplorePage, limit: pageSize)
-            explorePosts.append(contentsOf: newPosts)
+            explorePosts.append(contentsOf: BlockListStore.shared.filter(newPosts))
             hasMoreExplore = newPosts.count >= pageSize
         } catch {
             currentExplorePage -= 1
@@ -65,9 +65,9 @@ final class FeedState {
         do {
             let service = postService
             let size = pageSize
-            friendsPosts = try await withTimeout(seconds: 15) {
+            friendsPosts = BlockListStore.shared.filter(try await withTimeout(seconds: 15) {
                 try await service.fetchFriendsFeed(page: 0, limit: size)
-            }
+            })
             hasMoreFriends = friendsPosts.count >= pageSize
         } catch is TimeoutError {
             self.error = "Couldn't load. Tap to retry."
@@ -82,7 +82,7 @@ final class FeedState {
         currentFriendsPage += 1
         do {
             let newPosts = try await postService.fetchFriendsFeed(page: currentFriendsPage, limit: pageSize)
-            friendsPosts.append(contentsOf: newPosts)
+            friendsPosts.append(contentsOf: BlockListStore.shared.filter(newPosts))
             hasMoreFriends = newPosts.count >= pageSize
         } catch {
             currentFriendsPage -= 1
@@ -129,6 +129,12 @@ final class FeedState {
 
     func isSaved(_ postId: String) -> Bool {
         savedPostIds.contains(postId)
+    }
+
+    /// Drops all loaded posts by an author (used right after blocking them).
+    func removePosts(byAuthor authorId: String) {
+        explorePosts.removeAll { $0.authorId == authorId }
+        friendsPosts.removeAll { $0.authorId == authorId }
     }
 }
 

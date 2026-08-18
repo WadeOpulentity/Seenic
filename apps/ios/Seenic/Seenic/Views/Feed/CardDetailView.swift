@@ -5,9 +5,14 @@ struct CardDetailView: View {
     let post: Post
     @Environment(\.dismiss) private var dismiss
     @Environment(\.feedState) private var feedState
+    @Environment(\.appState) private var appState
+    @Environment(\.services) private var services
     @State private var showComments = false
+    @State private var showReportSheet = false
+    @State private var showBlockConfirm = false
 
     private var isSaved: Bool { feedState.isSaved(post.id) }
+    private var isOwnPost: Bool { post.authorId == appState.currentUser?.id }
 
     var body: some View {
         NavigationStack {
@@ -160,14 +165,55 @@ struct CardDetailView: View {
                     .sensoryFeedback(.impact(weight: .medium), trigger: isSaved)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { dismiss() } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(SeenicColor.textMuted)
-                            .frame(width: 32, height: 32)
-                            .background(.ultraThinMaterial, in: Circle())
+                    HStack(spacing: 8) {
+                        if !isOwnPost {
+                            Menu {
+                                Button(role: .destructive) {
+                                    showReportSheet = true
+                                } label: {
+                                    Label("Report Post", systemImage: "flag")
+                                }
+                                Button(role: .destructive) {
+                                    showBlockConfirm = true
+                                } label: {
+                                    Label("Block @\(post.username)", systemImage: "hand.raised")
+                                }
+                            } label: {
+                                Image(systemName: "ellipsis")
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .foregroundStyle(SeenicColor.textMuted)
+                                    .frame(width: 32, height: 32)
+                                    .background(.ultraThinMaterial, in: Circle())
+                            }
+                        }
+                        Button { dismiss() } label: {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(SeenicColor.textMuted)
+                                .frame(width: 32, height: 32)
+                                .background(.ultraThinMaterial, in: Circle())
+                        }
                     }
                 }
+            }
+            .sheet(isPresented: $showReportSheet) {
+                ReportSheet(target: .post(id: post.id))
+            }
+            .confirmationDialog(
+                "Block @\(post.username)?",
+                isPresented: $showBlockConfirm,
+                titleVisibility: .visible
+            ) {
+                Button("Block", role: .destructive) {
+                    Task {
+                        try? await services.moderation.blockUser(id: post.authorId)
+                        feedState.removePosts(byAuthor: post.authorId)
+                        dismiss()
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("You won't see their posts or comments anymore, and any connection between you will be removed.")
             }
             .sheet(isPresented: $showComments) {
                 CommentsView(postId: post.id, postTitle: post.title)

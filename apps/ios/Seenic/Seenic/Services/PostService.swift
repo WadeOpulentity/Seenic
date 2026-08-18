@@ -19,6 +19,7 @@ protocol PostServiceProtocol {
     func fetchLikedPostIds() async throws -> Set<String>
     func fetchSavedPostIds() async throws -> Set<String>
     func fetchPostsByIds(_ ids: [String]) async throws -> [Post]
+    func fetchPostsInViewport(minLat: Double, minLng: Double, maxLat: Double, maxLng: Double, limit: Int) async throws -> [Post]
 }
 
 // MARK: - Supabase Implementation
@@ -37,6 +38,27 @@ final class SupabasePostService: PostServiceProtocol {
             .execute()
             .value
         return posts
+    }
+
+    func fetchPostsInViewport(minLat: Double, minLng: Double, maxLat: Double, maxLng: Double, limit: Int) async throws -> [Post] {
+        struct Args: Encodable {
+            let minLat: Double
+            let minLng: Double
+            let maxLat: Double
+            let maxLng: Double
+            let maxResults: Int
+            enum CodingKeys: String, CodingKey {
+                case minLat = "min_lat"
+                case minLng = "min_lng"
+                case maxLat = "max_lat"
+                case maxLng = "max_lng"
+                case maxResults = "max_results"
+            }
+        }
+        return try await client.rpc(
+            "posts_in_viewport",
+            params: Args(minLat: minLat, minLng: minLng, maxLat: maxLat, maxLng: maxLng, maxResults: limit)
+        ).execute().value
     }
 
     func fetchFriendsFeed(page: Int, limit: Int) async throws -> [Post] {
@@ -262,6 +284,17 @@ final class SupabasePostService: PostServiceProtocol {
 // MARK: - Mock Implementation
 
 final class MockPostService: PostServiceProtocol {
+    func fetchPostsInViewport(minLat: Double, minLng: Double, maxLat: Double, maxLng: Double, limit: Int) async throws -> [Post] {
+        #if DEBUG
+        return Post.all.filter { post in
+            guard let lat = post.latitude, let lng = post.longitude else { return false }
+            return lat >= minLat && lat <= maxLat && lng >= minLng && lng <= maxLng
+        }
+        #else
+        return []
+        #endif
+    }
+
     func fetchExploreFeed(page: Int, limit: Int) async throws -> [Post] {
         try await Task.sleep(for: .milliseconds(300))
         #if DEBUG

@@ -8,6 +8,7 @@ protocol AuthServiceProtocol {
     func signIn(email: String, password: String) async throws -> User
     func signUp(email: String, password: String, displayName: String) async throws -> User
     func signInWithApple(credential: ASAuthorizationAppleIDCredential) async throws -> User
+    func resetPassword(email: String) async throws
     func signOut() async throws
     func currentUser() async -> User?
     func refreshSession() async throws
@@ -65,6 +66,10 @@ final class SupabaseAuthService: AuthServiceProtocol {
         }
 
         return try await fetchProfile(userId: session.user.id.uuidString)
+    }
+
+    func resetPassword(email: String) async throws {
+        try await client.auth.resetPasswordForEmail(email)
     }
 
     func signOut() async throws {
@@ -129,6 +134,10 @@ final class MockAuthService: AuthServiceProtocol {
         let user = User.mock
         loggedInUser = user
         return user
+    }
+
+    func resetPassword(email: String) async throws {
+        try await Task.sleep(for: .milliseconds(300))
     }
 
     func signOut() async throws {
